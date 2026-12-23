@@ -1,0 +1,47 @@
+/* Browser check of the single-file tool with the real Python engine.
+ *   python build_single.py /tmp/GAMMA-EEL.html
+ *   node tests/browser/ui_test.js /tmp/GAMMA-EEL.html [folder for screenshots]
+ * Needs Playwright. Behind a firewall set PYODIDE_DIR and PLOTLY_JS to local copies of what the page loads from the CDN. */
+const { chromium } = require("playwright"); const fs = require("fs"), path = require("path"), assert = require("assert");
+(async () => {
+  const file = path.resolve(process.argv[2]), shots = process.argv[3], T0 = Date.now();
+  const br = await chromium.launch(); const pg = await br.newPage({ viewport: { width: 1500, height: 900 } });
+  const errors = []; pg.on("pageerror", (e) => errors.push(String(e))); pg.on("console", (m) => { if (["error", "warning"].includes(m.type())) errors.push(m.text()); });
+  if (process.env.PYODIDE_DIR) await pg.route("https://cdn.jsdelivr.net/**", (r) => {
+    const u = new URL(r.request().url()), p = u.pathname.includes("plotly") ? process.env.PLOTLY_JS : path.join(process.env.PYODIDE_DIR, path.basename(u.pathname));
+    const type = { ".js": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" }[path.extname(p)] || "application/octet-stream";
+    return r.fulfill({ body: fs.readFileSync(p), contentType: type, headers: { "access-control-allow-origin": "*" } });
+  });
+  if (process.env.PYODIDE_DIR) await pg.route("https://fonts.googleapis.com/**", (r) => r.fulfill({ body: "", contentType: "text/css" }));
+  const shot = async (n) => { if (shots) await pg.screenshot({ path: path.join(shots, n + ".png") }); };
+  const R = () => pg.evaluate(() => S.analysis && S.analysis.results);
+  const settle = async () => { await pg.waitForTimeout(350); await pg.waitForFunction(() => !BUSY.n); await pg.waitForTimeout(150); };
+  const set = async (sel, v) => { await pg.fill(sel, String(v)); await pg.dispatchEvent(sel, "change"); await settle(); };
+  const tab = async (t) => { await pg.click(`[data-tab=${t}]`); await pg.waitForTimeout(250); };
+  const act = async (a) => { await pg.click("[data-menu=file]"); const dl = /^(save|csv)/.test(a) ? pg.waitForEvent("download") : null; await pg.click(`#menu-file [data-act="${a}"]`); return dl; };
+  await pg.goto("file://" + file); await pg.waitForSelector("#loading.hidden", { state: "attached", timeout: 90000 }); await settle();
+  await pg.evaluate(() => { window.showSaveFilePicker = undefined; });
+  console.log("started in", Date.now() - T0, "ms; one analysis", await pg.evaluate(() => { const t = performance.now(); runAnalysis(); return Math.round(performance.now() - t); }), "ms");
+
+  let r = await R(); assert(Math.abs(r.gamma - 0.0780) < 5e-4 && Math.abs(r.alpha_m - 47.32) < 0.01 && r.n_wells === 6);
+  await shot("1-field");
+  await tab("results"); await shot("2-results");
+  await tab("active"); await set("#ar-bias", 300); r = await R(); assert(r.active_model.bias.P1_mW > 30); await shot("3-gain");
+  await set("#c-len", 1018); assert(Math.abs((await R()).alpha_m - 12.505) < 0.01);
+  await set("#c-len", "abc".length ? -5 : 0); assert.equal(await pg.inputValue("#c-len"), "1018");            // refused, old value kept
+  await set("#c-r1", ""); r = await R(); assert(Math.abs(r.R1 - r.R_plane_wave) < 1e-12);
+  await pg.click("#btn-undo"); await settle(); assert.equal((await R()).R1, 0.28);
+  // edit a layer in the editor: thicker wells raise the confinement
+  const g0 = (await R()).gamma; await tab("field"); await pg.click('.dg-layer[data-path="stack,3,0"]'); await pg.waitForTimeout(100);
+  await shot("4-editor"); await set('#props [data-f="thickness"]', 8); assert((await R()).gamma > g0 * 1.1); await pg.keyboard.press("Escape");
+  await pg.selectOption("#c-pol", "TM"); await settle(); assert((await R()).polarization === "TM"); await pg.selectOption("#c-pol", "TE"); await settle();
+  // save, change, reopen: the same results come back
+  const before = await R(), d = await act("save"), f = "/tmp/_eel_test.eel.json"; await d.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 2);
+  await act("new-blank"); await settle(); assert.equal((await R()).n_wells, 1); await shot("5-blank");
+  await pg.setInputFiles("#file-input", f); await settle(); assert(Math.abs((await R()).g_th - before.g_th) < 1e-9);
+  for (const c of ["structure", "index_profile", "field", "results", "gain"]) { const x = await act("csv-" + c); await x.saveAs("/tmp/_eel.csv"); const t = fs.readFileSync("/tmp/_eel.csv", "utf8"); assert(t.split("\n").length > 5 && !/undefined|NaN/.test(t), c); }
+  await act("tpl-gan_405nm_kawaguchi2016"); await settle(); r = await R(); assert(r.leaky && r.warnings.length); await tab("results"); await shot("6-gan");
+  for (const t of ["layers", "materials", "notes", "about"]) { await tab(t); await shot("7-" + t); }
+  await tab("field"); await pg.setViewportSize({ width: 900, height: 800 }); await settle(); await shot("8-narrow");
+  assert.deepEqual(errors, []); console.log("browser checks passed"); await br.close();
+})().catch((e) => { console.error(e); process.exit(1); });

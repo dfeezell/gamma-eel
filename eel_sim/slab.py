@@ -147,9 +147,10 @@ def _seg(A, B, q, d):
                   + 2 * np.real(A * np.conj(B) * I(2j * q.real))).real)
 
 
-def modes(indices, thicknesses_nm, wavelength_nm, polarization="TE", max_modes=1, points=1200):
+def modes(indices, thicknesses_nm, wavelength_nm, polarization="TE", max_modes=1, points=1200, guess=None):
     """Modes of the stack, highest n_eff first. indices: complex, [top medium, layers..., substrate];
-    thicknesses_nm: the layers only."""
+    thicknesses_nm: the layers only. guess: a known n_eff of nearly the same stack, to follow that one mode
+    without the starting eigenproblem."""
     pol = polarization.upper()
     if pol not in ("TE", "TM"):
         raise ValueError("The polarization must be TE or TM.")
@@ -162,9 +163,8 @@ def modes(indices, thicknesses_nm, wavelength_nm, polarization="TE", max_modes=1
     if not np.all(np.isfinite(n)):
         raise ValueError("A layer has no index at this wavelength (its material model is undefined there).")
     k0 = 2 * np.pi / wavelength_nm
-    guess = _guesses(n, dk, k0, pol, max_modes)
     out = []
-    for g in guess:
+    for g in ([guess] if guess is not None else _guesses(n, dk, k0, pol, max_modes)):
         m = 1 + int(np.argmax(np.real(n[1:-1])))
         ne = _polish(complex(g), n, dk, k0, pol, m)
         if any(abs(ne - o.n_eff) < 1e-8 for o in out):

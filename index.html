@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GAMMA-EEL</title>
+<meta name="description" content="Browser-based design tool for edge-emitting lasers: layer stack, waveguide mode, confinement, losses, threshold gain and current.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="web/app.css">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" class="logo" aria-hidden="true">
+      <rect x="2" y="5" width="22" height="6" rx="1" fill="var(--accent)"/><rect x="2" y="12" width="22" height="3" fill="var(--accent-2)"/>
+      <rect x="2" y="15" width="22" height="2.4" fill="var(--active)"/><rect x="2" y="17.4" width="22" height="3" fill="var(--accent-2)"/>
+      <rect x="2" y="21.4" width="22" height="6" rx="1" fill="var(--accent)"/><path d="M25 16.2 H31 M28.5 13.7 L31 16.2 L28.5 18.7" stroke="var(--active)" stroke-width="1.8" fill="none"/>
+    </svg>
+    <div><div class="title">GAMMA-EEL</div><div class="subtitle">Edge-emitting laser design tool</div></div>
+  </div>
+  <div class="toolbar">
+    <div class="menu">
+      <button class="btn" data-menu="file">File ▾</button>
+      <div class="menu-list" id="menu-file">
+        <button data-act="new-blank">New (one well in InP)</button>
+        <div class="menu-sep">Templates (published lasers)</div>
+        <button data-act="tpl-inp_1550nm_6qw_ucsb1999">1.55 µm InGaAsP/InP, 6 wells, broad area (UCSB 1999)</button>
+        <button data-act="tpl-gan_405nm_kawaguchi2016">405 nm InGaN/GaN ridge (Panasonic 2016)</button>
+        <div class="menu-sep">Files</div>
+        <button data-act="open">Open design (.eel.json)…</button>
+        <button data-act="save">Save design (.eel.json)</button>
+        <div class="menu-sep">Export CSV</div>
+        <button data-act="csv-structure">Layer structure</button>
+        <button data-act="csv-index_profile">Index profile</button>
+        <button data-act="csv-field">Mode field</button>
+        <button data-act="csv-results">All results</button>
+        <button data-act="csv-gain">Gain and current</button>
+      </div>
+    </div>
+    <button class="btn" id="btn-undo" title="Undo the last change to the design (Ctrl+Z)" disabled>↶<span class="lng"> Undo</span></button>
+    <button class="btn" id="btn-redo" title="Redo (Ctrl+Y or Ctrl+Shift+Z)" disabled>↷<span class="lng"> Redo</span></button>
+    <label class="lam"><span>Wavelength λ</span> <input type="number" id="design-lambda" step="0.1" min="100" max="20000"> nm</label>
+    <label class="lam" title="Used by the index models that depend on temperature; the others ignore it.">T <input type="number" id="design-temp" step="1" min="-273" max="1000" style="width:4.5em"> °C</label>
+    <button class="btn primary" id="btn-run" title="Solve again (Ctrl+Enter). Every edit also solves automatically.">▶ Analyze</button>
+  </div>
+  <input type="file" id="file-input" accept=".json" hidden>
+</header>
+
+<div class="cavity-bar">
+  <b>Laser cavity</b>
+  <label>Length L <input type="number" id="c-len" step="any"> µm</label>
+  <label>Stripe width w <input type="number" id="c-wid" step="any"> µm</label>
+  <label title="Blank: the plane-wave value ((n − 1)/(n + 1))² at the mode's effective index">Facets <span>R<sub>1</sub></span> <input type="number" id="c-r1" step="0.01"></label>
+  <label title="Blank: the plane-wave value ((n − 1)/(n + 1))² at the mode's effective index"><span>R<sub>2</sub></span> <input type="number" id="c-r2" step="0.01"></label>
+  <label title="Fraction of the terminal current that reaches the wells (Coldren Ch. 2)"><span>Injection efficiency η<sub>i</sub></span> <input type="number" id="c-eta" step="0.01"></label>
+  <label title="A modal loss added to what the layers give: scattering, absorption in the wells, or a measured internal loss. 0 by default.">Extra modal loss <input type="number" id="c-extra" step="any"> cm⁻¹</label>
+  <label>Polarization <select id="c-pol"><option>TE</option><option>TM</option></select></label>
+  <label>Mode <select id="c-mode"></select></label>
+</div>
+
+<main class="layout">
+  <section class="left">
+    <div class="panel stack-panel">
+      <div class="panel-head">
+        <h2 id="design-name" contenteditable="true" spellcheck="false">Untitled</h2>
+        <div class="seg" id="view-seg" title="Show the stack as a list or as a drawing you can drag blocks into"><button data-view="list">☰ List</button><button data-view="diagram">▤ Diagram</button></div>
+        <button class="icon" id="btn-wide" title="Make the stack panel wider">⇔</button>
+        <div class="stack-tools">
+          <button class="icon" data-act="add-layer" title="Add layer below selection">＋ Layer</button>
+          <button class="icon" data-act="add-group" title="Add group (repeated block) below selection">＋ Group</button>
+          <button class="icon" data-act="dup" title="Duplicate">⧉</button>
+          <button class="icon" data-act="up" title="Move up">↑</button>
+          <button class="icon" data-act="down" title="Move down">↓</button>
+          <button class="icon" data-act="indent" title="Move into the group above">⇥</button>
+          <button class="icon" data-act="outdent" title="Move out of its group">⇤</button>
+          <button class="icon danger" data-act="del" title="Delete">✕</button>
+          <span class="spacer"></span><span id="dg-ctrls" class="dg-ctrls"></span>
+        </div>
+      </div>
+      <div class="stack-cols"><span>Layer</span><span>Material</span><span class="r">d (nm)</span><span class="r">n</span></div>
+      <div id="stack" class="stack"></div>
+      <div id="stack-diagram" class="stack-diagram"></div>
+      <div class="stack-foot" id="stack-foot"></div>
+    </div>
+    <div class="panel props-panel">
+      <div class="panel-head"><h3 id="props-title">Properties</h3><button class="icon" id="btn-props" title="Hide or show the properties editor (hide it to see more of the stack)">▾ Hide</button></div>
+      <div id="props" class="props"></div>
+    </div>
+  </section>
+
+  <section class="right">
+    <nav class="tabs" id="tabs">
+      <button data-tab="field" class="active">Field &amp; Index</button>
+      <button data-tab="results">Results</button>
+      <button data-tab="active">Gain &amp; Current</button>
+      <button data-tab="layers">Layer Table</button>
+      <button data-tab="materials">Materials</button>
+      <button data-tab="notes">Design Notes</button>
+      <button data-tab="about">Help &amp; Sources</button>
+    </nav>
+
+    <div class="tab active" id="tab-field">
+      <div class="plot-opts">
+        <label>Show <select id="f-show"><option value="both">mode and index</option><option value="I">mode only</option><option value="n">index only</option></select></label>
+        <label>Units <select id="f-units"><option value="nm">nm</option><option value="um">µm</option></select></label>
+        <span class="hint">Red bands: active layers. Drag to zoom.</span>
+        <span class="spacer"></span><button class="btn sm" data-act="csv-field">CSV</button>
+      </div>
+      <div id="field-summary" class="kpis"></div>
+      <div id="plot-field" class="plot"></div>
+    </div>
+
+    <div class="tab" id="tab-results">
+      <div class="plot-opts"><b>Fabry-Perot laser</b><span class="spacer"></span><button class="btn sm" data-act="csv-results">CSV</button></div>
+      <div id="results"></div>
+    </div>
+
+    <div class="tab" id="tab-active">
+      <div class="plot-opts">
+        <label><input type="checkbox" id="ar-on"> <b>Use a gain curve</b></label>
+        <label>Curve (one well) <select id="ar-curve"></select></label>
+        <label id="ar-jalt-l">Current fit <select id="ar-jalt"><option value="J">default</option><option value="J_alt">radiative only</option></select></label>
+        <label>Route <select id="ar-route"><option value="J">from the g(J) fit</option><option value="N">from the g(N) fit and A, B, C</option></select></label>
+      </div>
+      <div class="plot-opts" id="ar-custom" style="display:none">
+        <b>Custom curve</b>
+        <label><span>N<sub>tr</sub></span> <input type="number" id="ar-ntr" step="any" style="width:64px"></label><label><span>N<sub>s</sub></span> <input type="number" id="ar-ns" step="any" style="width:64px"></label><label><span>g<sub>0N</sub></span> <input type="number" id="ar-g0n" step="any" style="width:70px"></label><span class="hint">(10<sup>18</sup> cm<sup>−3</sup>, cm<sup>−1</sup>)</span>
+        <label><span>J<sub>tr</sub></span> <input type="number" id="ar-jtr" step="any" style="width:64px"></label><label><span>J<sub>s</sub></span> <input type="number" id="ar-js" step="any" style="width:64px"></label><label><span>g<sub>0J</sub></span> <input type="number" id="ar-g0j" step="any" style="width:70px"></label><span class="hint">(A/cm<sup>2</sup>, cm<sup>−1</sup>; leave a set blank if unknown, N<sub>s</sub> or J<sub>s</sub> blank = two-parameter)</span>
+        <label>Well <input type="number" id="ar-wellnm" step="any" style="width:56px"> nm</label>
+        <button class="btn sm" id="ar-fit-open" title="Fit the parameters to measured or simulated gain points">Fit from points…</button>
+      </div>
+      <div class="plot-opts" id="ar-fit" style="display:none; align-items:flex-start">
+        <label>Points are <select id="ar-fit-kind"><option value="N">carrier density N (10¹⁸ cm⁻³), gain (cm⁻¹)</option><option value="J">current density per well J (A/cm²), gain (cm⁻¹)</option></select></label>
+        <textarea id="ar-fit-text" rows="5" style="width:260px; font-family:var(--mono, monospace); font-size:12px" placeholder="Paste two columns, e.g.&#10;2.0, 650&#10;3.0, 1300&#10;4.0, 1750&#10;(comma, tab or space separated; header lines are skipped)"></textarea>
+        <button class="btn sm primary" id="ar-fit-go">Fit</button>
+        <span id="ar-fit-out" class="hint" style="max-width:420px"></span>
+      </div>
+      <div class="plot-opts" id="ar-abc" style="display:none">
+        <b>Recombination</b> <label>A <input type="number" id="ar-a" step="any" style="width:80px"> s⁻¹</label><label>B <input type="number" id="ar-b" step="any" style="width:80px"> cm³/s</label><label>C <input type="number" id="ar-c" step="any" style="width:80px"> cm⁶/s</label>
+      </div>
+      <div class="plot-opts">
+        <label title="Operating current, for output power and the modulation estimate">Bias <input type="number" id="ar-bias" step="any" style="width:60px"> mA</label>
+        <label title="Gain compression factor (Coldren Table 5.1: 1.5×10⁻¹⁷ cm³)">ε <input type="number" id="ar-eps" value="1.5e-17" step="any" style="width:80px"> cm³</label>
+        <label title="Damping offset γ₀ (Coldren Eq. 5.53); 0 neglects it"><span>γ<sub>0</sub></span> <input type="number" id="ar-g0" value="0" step="any" style="width:60px"> ns⁻¹</label>
+        <span class="spacer"></span>
+        <button class="btn sm" data-act="csv-gain">CSV</button>
+      </div>
+      <div class="plot-opts" id="ar-spec-row">
+        <label title="Off: the mode sits on the gain peak (best case). Otherwise the mode sees S × peak gain, so the wells must reach gₜₕ/S at the peak.">Gain spectrum <select id="ar-spec-mode"><option value="off">off (mode at the gain peak)</option><option value="measured">measured (load CSV)</option><option value="shape">peak + FWHM</option></select></label>
+        <span id="ar-spec-meas"><button class="btn sm" id="ar-spec-load" title="Two columns: wavelength (nm), gain (any unit; normalized to its maximum)">Load CSV…</button><input type="file" id="ar-spec-file" accept=".csv,.txt,.dat,.tsv" hidden> <span id="ar-spec-name" class="hint"></span></span>
+        <span id="ar-spec-shape"><label>Peak <input type="number" id="ar-peak" step="any" style="width:70px"> nm</label> <label>FWHM <input type="number" id="ar-fwhm" step="any" style="width:56px"> nm</label> <label><select id="ar-shape"><option value="parabolic">parabolic</option><option value="lorentzian">Lorentzian</option></select></label></span>
+        <span id="ar-spec-t"><label title="Optional: how fast the gain peak moves with temperature (from your own measurement or a paper); blank = no shift">Peak shift <input type="number" id="ar-dldt" step="any" style="width:56px"> nm/K</label> <label>at <input type="number" id="ar-tref" step="any" value="23" style="width:50px"> °C</label></span>
+      </div>
+      <div class="ar-plots"><div class="ar-p"><div id="plot-ar-gain" class="plot short"></div></div><div class="ar-p"><div id="plot-ar-li" class="plot short"></div></div></div>
+      <div id="ar-out" style="padding:0 12px 16px"></div>
+    </div>
+
+    <div class="tab" id="tab-layers">
+      <div class="plot-opts"><span id="layers-note"></span><span class="spacer"></span><button class="btn sm" data-act="csv-structure">CSV</button></div>
+      <div id="layer-table" class="table-wrap"></div>
+    </div>
+
+    <div class="tab" id="tab-notes">
+      <div class="plot-opts"><b>Design Notes</b><span class="hint">Sources, published values and the choices made for this design. Edit freely; the notes are saved with the design file.</span><span class="spacer"></span><button class="btn sm" id="notes-edit">Edit</button></div>
+      <div class="notes-wrap"><div id="notes-view" title="Click to edit"></div><textarea id="design-notes" spellcheck="true" style="display:none" placeholder="Notes about this design (source paper, what was changed, assumptions)…"></textarea></div>
+    </div>
+
+    <div class="tab" id="tab-materials">
+      <div class="plot-opts">
+        <label>Material <select id="m-mat"></select></label>
+        <label id="m-x-l">x <input type="number" id="m-x" value="0" step="0.01"></label>
+        <label id="m-y-l">y <input type="number" id="m-y" value="0" step="0.01"></label>
+        <label>λ <input type="number" id="m-min" value="1000" step="10"> – <input type="number" id="m-max" value="1700" step="10"> nm</label>
+      </div>
+      <div class="plot-opts">
+        <label title="Index of this material at one wavelength">n, k at λ = <input type="number" id="m-at" step="1" style="width:80px"> nm</label>
+        <span id="m-at-out" class="m-at-out"></span><span class="spacer"></span><button class="btn sm" data-act="csv-material">CSV</button>
+      </div>
+      <div id="plot-mat" class="plot short"></div>
+      <div id="mat-refs"></div>
+    </div>
+
+    <div class="tab" id="tab-about"><div class="prose">
+<h2>What this version solves</h2>
+<p>One layer stack, uniform along the stripe, in a Fabry-Perot cavity. Set λ and the cavity at the top, build the stack at the left (click a layer to edit it, drag to move it) and read the results in the tabs. Every edit is solved at once.</p>
+<p>It does not yet solve the lateral direction (ridge, buried heterostructure), the far field, gratings, passive or modulator sections, current flow or heating. The threshold current assumes uniform current under the stripe width.</p>
+<h2>Waveguide mode</h2>
+<p>In each layer the field obeys</p>
+<span class="eq">d²u/dz² + k<sub>0</sub>²(n² − n<sub>eff</sub>²) u = 0</span>
+<p>TE: u = E in the plane of the layers, with u and du/dz continuous. TM: u = H, with u and (1/n²)du/dz continuous [1, App. 3]. The indices are complex, so layer loss, gain and leakage into a dense substrate all appear in n<sub>eff</sub>; the modal loss is α = 4π Im(n<sub>eff</sub>)/λ. The solution uses exact transfer matrices, so there is no grid to refine.</p>
+<h2>Confinement factor</h2>
+<p>Γ is the modal gain per unit of material gain when all wells have the same gain. It is found by solving the mode with a small gain in the wells. For TE it equals (n<sub>well</sub>/n<sub>eff</sub>) times the plain field overlap [1, Eq. 6.22], which is listed next to it.</p>
+<h2>Threshold, efficiency and current</h2>
+<span class="eq">Γg<sub>th</sub> = α<sub>i</sub> + α<sub>m</sub>,&nbsp; α<sub>m</sub> = ln(1/(R<sub>1</sub>R<sub>2</sub>))/(2L),&nbsp; η<sub>d</sub> = η<sub>i</sub>α<sub>m</sub>/(α<sub>i</sub> + α<sub>m</sub>)</span>
+<p>From [1, Eq. 2.25 and Ch. 2, 3 and 5]. J is the current density that reaches the wells, J = η<sub>i</sub>I/A, as in [1]. Gain curves are the logarithmic fits of [1, Tables 4.4 and 4.5]. The absorption that an index model gives for the wells is left out, because the gain curve already describes it.</p>
+<h2>Limits to keep in mind</h2>
+<p>Facet reflectance defaults to the plane-wave value at n<sub>eff</sub>; the confined mode's own reflectance differs somewhat. The group index follows the index models, which are least reliable close to the band gap of the wells. Layers with a fixed index have no dispersion. The nitride models are for light polarized perpendicular to the c-axis.</p>
+<h2>Sources</h2>
+<p>[1] L. A. Coldren, S. W. Corzine, M. L. Mašanović, <i>Diode Lasers and Photonic Integrated Circuits</i>, 2nd ed., Wiley (2012).</p>
+<p>Each index model, doping-absorption model and gain curve lists its own reference: see the Materials tab, the layer editor and the Gain &amp; Current tab. Each template lists its papers in Design Notes. The engine and interface are adapted from <a href="https://github.com/dfeezell/GAMMA-VCSEL" target="_blank" rel="noopener">GAMMA-VCSEL</a>.</p>
+    </div></div>
+  </section>
+</main>
+
+<div id="busy" class="busy" role="status" aria-live="polite"><span class="spin"></span><span class="busy-msg">Computing…</span></div>
+<div id="loading" class="loading"><div class="spinner"></div><div id="loading-msg">Loading the Python engine (the first visit takes about 10 s)…</div></div>
+<div id="toast" class="toast"></div>
+<script src="web/app.js"></script>
+<script src="web/stackviz.js"></script>
+<script src="web/editor.js"></script>
+<script src="web/active.js"></script>
+</body>
+</html>

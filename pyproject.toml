@@ -3,8 +3,8 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "eel-sim"
-version = "0.1.0"
+name = "gamma-eel"
+version = "0.2.0"
 description = "Edge-emitting laser design tool: slab-waveguide modes, threshold gain and current"
 readme = "README.md"
 license = { text = "MIT" }

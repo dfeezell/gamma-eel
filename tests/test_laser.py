@@ -4,7 +4,7 @@ import pathlib
 
 import pytest
 
-from eel_sim import fabry_perot as fp, gain, materials
+from eel_sim import design, fabry_perot as fp, gain, materials
 from eel_sim.structure import Structure
 
 EX = pathlib.Path(__file__).resolve().parents[1] / "examples"
@@ -48,7 +48,7 @@ def test_unequal_facets_share_the_output():
 
 
 def test_published_gan_laser_file_solves():
-    s = Structure.from_dict(json.loads((EX / "gan_405nm_kawaguchi2016.eel.json").read_text()))
+    s = Structure.from_dict(design.from_file(json.loads((EX / "gan_405nm_kawaguchi2016.eel.json").read_text())))
     r = fp.analyze(s)
     assert Structure.from_dict(s.to_dict()).to_dict() == s.to_dict()
     assert r["n_wells"] == 2 and 2.520 < r["n_eff"].real < 2.528

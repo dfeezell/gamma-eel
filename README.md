@@ -1,17 +1,57 @@
-# Edge-emitter simulator (starter code)
+# GAMMA-EEL
 
-Engine for an edge-emitting laser design tool, ported from [GAMMA-VCSEL](https://github.com/dfeezell/GAMMA-VCSEL)
-(commit 4796410). There is no user interface yet. The package name `eel_sim` is a placeholder until the tool has a name.
+Design tool for edge-emitting lasers, the companion of [GAMMA-VCSEL](https://github.com/dfeezell/GAMMA-VCSEL). The physics is Python
+(`eel_sim`, only numpy) and runs in the browser through Pyodide. InP-based lasers come first.
 
-| Module | What it is |
+**This version (stage 1)** solves one layer stack in a Fabry-Perot cavity: TE and TM modes with loss, gain and substrate leakage,
+confinement factor, losses by layer, threshold gain, efficiency, threshold current from a gain curve, output power and a first-order
+modulation estimate. It does not solve the lateral direction, the far field, gratings, passive sections, current flow or heat.
+`HANDOFF.md` is the original plan, with the stages that follow.
+
+## Run it
+
+- One file: `python build_single.py` writes `GAMMA-EEL.html`; open it with a double click. The first start needs an internet connection
+  (Plotly, Pyodide and numpy load from cdn.jsdelivr.net).
+- From the repository: `python -m http.server`, then open <http://localhost:8000>.
+
+## Layout
+
+| Path | What it is |
 |---|---|
-| `materials.py`, `_tables.py` | Refractive-index database with references. Copied, with a few VCSEL remarks reworded |
-| `fca.py` | Doping-induced absorption. Copied |
-| `gain.py` | Gain curves, threshold current, modulation. Copied without the two VCSEL-only functions; area is stripe width × length; TE/TM check added |
-| `structure.py` | Layer stack, groups, graded layers, file format. Copied without the aperture, roughness, tuning and external-cavity fields; thickness defaults to nm |
-| `slab.py` | **New.** TE and TM modes of the stack with loss, gain and substrate leakage |
-| `fabry_perot.py` | **New.** Mirror loss, threshold gain, efficiency, photon lifetime, mode spacing |
+| `eel_sim/slab.py` | Modes of the stack: exact transfer matrices, complex n_eff |
+| `eel_sim/fabry_perot.py` | Threshold, efficiency, loss by layer, group index, warnings |
+| `eel_sim/gain.py` | Gain curves, threshold current, modulation (Coldren, Tables 4.4 and 4.5, Ch. 5) |
+| `eel_sim/materials.py`, `_tables.py`, `fca.py` | Index and doping-absorption database with references, from GAMMA-VCSEL |
+| `eel_sim/structure.py` | Layer stack, groups, graded layers |
+| `eel_sim/design.py` | The saved file: cross-sections made of lateral regions, and sections along the axis |
+| `eel_sim/api.py`, `export.py` | Calls used by the browser, CSV tables |
+| `index.html`, `web/` | Interface, adapted from GAMMA-VCSEL |
+| `examples/` | Templates: published lasers, with sources and assumptions in their notes |
 
-Run the checks: `pip install -e .[test]` then `pytest`.
+## Checks
 
-Read `HANDOFF.md` before building on this.
+`pip install -e .[test]`, then `pytest`. The browser check is described at the top of `tests/browser/ui_test.js`.
+
+What is verified: slab modes against the exact symmetric slab, leakage against the outward energy flux, loss by layer against the TE closed form,
+and Coldren's Table 5.1 and Example 4.7 lasers.
+
+InP template against the published 269 µm laser at 20 °C (Piprek, Abraham and Bowers, 2000):
+
+| Quantity | This tool | Paper |
+|---|---|---|
+| Mirror loss | 47.3 cm⁻¹ | 47 cm⁻¹ |
+| Confinement factor Γ (modal gain / material gain) | 0.078 | 0.074, calculated (0.072 in the 1999 paper) |
+| Share of \|E\|² in the wells | 0.071 | not given |
+| Differential efficiency, both facets | 0.56 | 0.57, measured |
+| Threshold current | 121 mA | 114 mA, measured |
+| Threshold current density | 787 A/cm² | 743 A/cm², measured |
+
+The internal loss (10 cm⁻¹) and injection efficiency (0.68) are inputs from the paper's length study of the same lasers, so the
+differential efficiency is a consistency check and not a prediction. The gain curve belongs to a similar but different laser (Coldren
+Table 4.5), so agreement in threshold is not a validation. With the average of all the paper's lasers (17 cm⁻¹, 0.81) as input, the results differ.
+
+## References
+
+Coldren: L. A. Coldren, S. W. Corzine, M. L. Mašanović, *Diode Lasers and Photonic Integrated Circuits*, 2nd ed., Wiley (2012).
+
+J. Piprek, P. Abraham, J. E. Bowers, IEEE J. Sel. Topics Quantum Electron. 5, 643 (1999), and IEEE J. Quantum Electron. 36, 366 (2000).

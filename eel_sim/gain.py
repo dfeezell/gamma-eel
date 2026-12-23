@@ -385,6 +385,43 @@ def wells_comparison(jw, n_design, g_peak_design, gamma, S, n_list=(1, 2, 3, 4, 
             "rolloff": gamma_of_n is not None}
 
 
+def report(structure, res):
+    """Current, efficiency and modulation from structure.active_region and a finished fabry_perot.analyze() result:
+    {"enabled", "curve": {...}, "route": "J"|"N", "abc": [A, B, C], "bias_mA", "eps", "gamma0", "spectrum": {...}}.
+    With a gain spectrum the mode sees S g_peak, so each well's peak gain must reach g_th / S."""
+    ar = structure.active_region or {}
+    d = [f.thickness_nm for f in structure.flatten() if f.layer.is_active]
+    well = sum(d) / len(d)
+    abc = tuple(float(v or 0) for v in (ar.get("abc") or (0, 0, 0)))
+    S, spec = spectral_factor(ar.get("spectrum"), res["wavelength"], structure.temperature)
+    th = threshold(res["g_th"] / S, len(d), well, curve(ar["curve"]), eta_i=res["eta_i"], width_um=res["width_um"],
+                   length_um=res["length_um"], route=ar.get("route", "J"), abc=abc, polarization=res["polarization"])
+    th.update(g_th=res["g_th"], g_peak=res["g_th"] / S, spectrum=spec)
+    if "a" in th:
+        th["a_peak"] = th["a"]
+        th["a"] = S * th["a_peak"]                          # differential gain at the lasing wavelength
+    if max(d) - min(d) > 0.05 * well:
+        th["warnings"].append(f"The active layers differ in thickness ({min(d):.3g} to {max(d):.3g} nm); the mean is used.")
+    out = {"threshold": th}
+    Ith = th.get("I_th_mA")
+    if not Ith or Ith <= 0:
+        return out
+    bias = ar.get("bias_mA")
+    bias = float(bias) if bias not in (None, "") else None
+    top = max(5 * Ith, (bias or 0) * 1.5)
+    cur = [Ith + (top - Ith) * k / 80 for k in range(81)]
+    s1, s2 = res["slope_1_W_per_A"], res["slope_2_W_per_A"]
+    out["curves"] = {"I_mA": [0.0] + cur, "P1_mW": [0.0] + [s1 * (i - Ith) for i in cur], "P2_mW": [0.0] + [s2 * (i - Ith) for i in cur]}
+    if bias is not None:
+        x = max(bias - Ith, 0.0)
+        out["bias"] = {"I_mA": bias, "P1_mW": s1 * x, "P2_mW": s2 * x}
+    if "a" in th and res["g_th"] > 0:
+        eps = ar.get("eps")
+        out["modulation"] = modulation(th, res["gamma"], res["tau_p_ps"], res["g_th"], bias, eps=1.5e-17 if eps in (None, "") else float(eps),
+                                       gamma0=float(ar.get("gamma0") or 0.0))
+    return out
+
+
 def fit_points(x, g, three=True):
     """Least-squares fit of g = g0 ln[(X + Xs)/(Xtr + Xs)] to measured or simulated (X, g) points.
 

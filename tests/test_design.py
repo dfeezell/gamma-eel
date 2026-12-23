@@ -1,0 +1,83 @@
+"""The saved file format, the loss split, and the entry points the browser calls."""
+import json
+import pathlib
+
+import numpy as np
+import pytest
+
+from eel_sim import api, design, fabry_perot as fp, slab
+from eel_sim.structure import Structure
+
+EX = pathlib.Path(__file__).resolve().parents[1] / "examples"
+INP = json.loads((EX / "inp_1550nm_6qw_ucsb1999.eel.json").read_text("utf-8"))
+
+
+def solve(d):
+    return fp.analyze(Structure.from_dict(d))
+
+
+@pytest.mark.parametrize("path", sorted(EX.glob("*.eel.json")), ids=lambda p: p.stem)
+def test_examples_round_trip_through_the_file(path):
+    f = json.loads(path.read_text("utf-8"))
+    assert f["version"] == 2 and f["notes"]
+    assert design.to_file(design.from_file(f)) == f
+
+
+def test_starter_file_still_opens():
+    d = design.from_file(INP)
+    assert design.from_file({"format": "eel-sim", "version": 1, **d}) == d
+
+
+def test_designs_this_version_cannot_solve_are_refused():
+    for change in (lambda f: f["sections"].append({"name": "Mirror", "role": "grating", "length_um": 100, "cross_section": 0}),
+                   lambda f: f["cross_sections"][0]["regions"].append(f["cross_sections"][0]["regions"][0]),
+                   lambda f: f.update(version=3), lambda f: f.update(format="vcsel-sim")):
+        f = json.loads(json.dumps(INP))
+        change(f)
+        with pytest.raises(ValueError):
+            design.from_file(f)
+
+
+def test_loss_split_matches_the_te_closed_form():
+    """Im(n_eff^2) = sum of Im(n_j^2) times the share of |E|^2 in layer j, so alpha_j = 2 k0 Im(n_j^2) share_j / (2 n_eff)."""
+    d = design.from_file(INP)
+    d["substrate"]["absorption"], d["stack"][1]["absorption"], d["top"]["absorption"] = 3.0, 12.0, 25.0
+    r = solve(d)
+    k0 = 2 * np.pi / 1536e-7
+    s = Structure.from_dict(d)
+    for row, L in ((r["layers"][0], s.top), (r["layers"][2], s.stack[1]), (r["layers"][-1], s.substrate)):
+        expect = k0 * (complex(L.index(1536.0)) ** 2).imag * row["overlap"] / r["n_eff"].real
+        assert row["alpha_cm"] == pytest.approx(expect, rel=1e-4)
+    assert r["alpha_absorption"] == pytest.approx(r["mode"].loss_cm(1536), rel=1e-4)
+    assert r["alpha_i"] == pytest.approx(r["alpha_absorption"] + 10.0, rel=1e-4)
+
+
+def test_following_a_mode_gives_the_same_answer_as_a_fresh_search():
+    n, d = [3.17, 3.31, 3.51 + 1e-4j, 3.31, 3.17], [300, 40, 300]
+    for m in slab.modes(n, d, 1300, max_modes=3):
+        assert abs(slab.modes(n, d, 1300, guess=m.n_eff + 1e-5)[0].n_eff - m.n_eff) < 1e-12
+
+
+def test_inp_template_against_the_papers():
+    """Piprek, Abraham, Bowers, IEEE J. Quantum Electron. 36, 366 (2000), 269 um laser at 20 C. Measured: eta_d 0.57, 114 mA,
+    743 A/cm^2. Calculated there: mirror loss 47 cm^-1, confinement factor 0.074 (0.072 in the 1999 paper). The threshold uses
+    another laser's gain curve (Coldren Table 4.5), so it is held to 10% only."""
+    r = solve(design.from_file(INP))
+    th = r["active_model"]["threshold"]
+    assert r["n_wells"] == 6 and r["alpha_i"] == 10.0
+    assert r["alpha_m"] == pytest.approx(47, abs=0.5)
+    assert r["eta_d"] == pytest.approx(0.57, abs=0.015)
+    assert r["overlap_active"] == pytest.approx(0.073, abs=0.002) and r["gamma"] == pytest.approx(0.074, rel=0.06)
+    assert th["I_th_mA"] == pytest.approx(114, rel=0.1) and th["J_th_terminal"] == pytest.approx(743, rel=0.1)
+
+
+def test_browser_calls():
+    d = json.dumps(json.loads(api.load_file(json.dumps(INP)))["design"])
+    for out in (api.material_catalog(), api.gain_catalog(), api.node_info(d), api.layer_table(d), api.index_profile(d),
+                api.csv_export(d, "structure"), api.run_analysis(d), api.save_file(d)):
+        assert json.loads(out)["ok"], out
+    assert json.loads(json.loads(api.save_file(d))["text"]) == INP
+    bad = json.loads(d)
+    bad["cavity"]["mode"] = 4
+    r = json.loads(api.run_analysis(json.dumps(bad)))
+    assert not r["ok"] and "TE4" in r["error"]
