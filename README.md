@@ -139,7 +139,7 @@ c-plane GaN gain curve against Ryu et al. (2008), five lengths of a one-well, 44
 | 1050 µm | 1.50 / 1.52 kA/cm² |
 | 1450 µm | 1.36 / 1.38 kA/cm² |
 
-The same group's earlier two-well laser (Ryu et al. 2006, 1.8 × 650 µm, 448 nm) had a measured threshold of about 3.5 kA/cm² (41 mA). The curve gives
+The same group's earlier two-well laser (Ryu et al. 2006, 1.8 × 650 µm, 448 nm) had measured thresholds of 43 to 49 mA at 20 °C (3.7 to 4.2 kA/cm²). The curve gives
 about 1.5 with two identical wells, taking the 2008 loss, efficiency, reflectances and confinement per well, since the 2006 paper gives none
 of these. Its authors calculate that most holes stay in the p-side well, which identical wells leave out.
 
