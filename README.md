@@ -161,9 +161,24 @@ exact and not a staircase. Perfectly matched layers absorb the light that leaks 
 | Symmetric ridge solved whole or as a half | same n_eff | itself |
 | Finer mesh (InP and GaN templates, 3 and 2 µm ridges) | n_eff and Γ unchanged to 6 and 4 digits | itself |
 
-The benchmarks are other calculations. No measured ridge laser has been compared yet.
+Narrow GaN ridges, 440 nm, 1.5 × 600 µm, against Redaelli et al. (2013, 2015). Threshold gain, compared with the authors' commercial 2D
+solver without antiguiding. The well thickness is chosen to give the published vertical confinement (0.038), so the test is of the lateral part:
 
-Limits: the wells are pumped evenly inside the ridge, or under its foot when the etch stops above them, and nowhere else. Current spreading,
+| Ridge | Wells outside the ridge | Threshold gain, tool / published (cm⁻¹) | Modal absorption without pumping, tool / published (cm⁻¹) |
+|---|---|---|---|
+| Deep (620 nm etch) | lossless | 1660 / 1700 | |
+| Shallow (450 nm etch) | lossless | 1985 / 2000 | |
+| Deep | absorbing | 1884 / 1900 | 9 / 8 |
+| Shallow | absorbing | 5180 / 5200 | 114 / 110 |
+
+The authors' 4000 cm⁻¹ is taken to fill their averaged 44.5 nm active region (17100 cm⁻¹ if only the wells absorb). That reading is inferred: with 4000 cm⁻¹
+in the wells alone the absorption is 2 and 31 cm⁻¹.
+
+Threshold current of the same lasers, with a gain curve fitted to the authors' calculation: 51 mA here and 90 to 110 mA measured (deep), 60 and
+220 to 330 mA (shallow). At 20 µm width, where the edges matter little, it is 5.6 kA/cm² here and about 7 measured (read from a plot). Current spreading and
+the lowering of the index by carriers (antiguiding), to which the authors attribute the shallow ridge's threshold, are not calculated here.
+
+Limits: antiguiding is left out, and the wells are pumped evenly inside the ridge, or under its foot when the etch stops above them, and nowhere else. Current spreading,
 heat, and extra scattering at the walls are not calculated, so narrow ridges in particular will need more current than the tool says. Unpumped wells are lossless
 unless an absorption is entered. Facet reflectances left blank are plane-wave values.
 
@@ -188,6 +203,8 @@ H. Y. Ryu et al., Appl. Phys. Lett. 93, 011105 (2008); Appl. Phys. Lett. 89, 031
 G. Muzioł et al., Acta Phys. Pol. A 122, 1031 (2012).
 
 A. Babichev et al., arXiv:2408.02469 (2024).
+
+L. Redaelli et al., IEEE J. Quantum Electron. (2015), arXiv:1603.02528; L. Redaelli, dissertation, TU Berlin (2013).
 
 O. V. Ivanova, R. Stoffer, M. Hammer, arXiv:1307.1315 (2013): rib waveguide and polarization converter.
 

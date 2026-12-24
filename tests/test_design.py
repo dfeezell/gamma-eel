@@ -20,7 +20,7 @@ def solve(d):
 @pytest.mark.parametrize("path", sorted(EX.glob("*.eel.json")), ids=lambda p: p.stem)
 def test_examples_round_trip_through_the_file(path):
     f = json.loads(path.read_text("utf-8"))
-    assert f["version"] == 2 and f["notes"]
+    assert f["version"] == (3 if "ridge" in f["cross_sections"][0] else 2) and f["notes"]
     assert design.to_file(design.from_file(f)) == f
 
 

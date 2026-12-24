@@ -289,7 +289,7 @@ const MAT_COLORS = { AlGaAs: (x) => ramp(AL_RAMP, x), AlGaAs_Gehrsitz: (x) => ra
   GaN: () => "#1864ab", GaN_Miyoshi: () => "#1864ab", AlInN_Miyoshi: () => "#74c0fc", AlN: () => "#a5d8ff", AlInN: (x) => ramp([[0, "#5f3dc4"], [0.82, "#74c0fc"], [1, "#a5d8ff"]], x), Sapphire_c: () => "#e5dbff", SiO2: () => "#e9ecef",
   Si3N4: () => "#ced4da", Ta2O5: () => "#ffd43b", TiO2: () => "#fab005", TiO2_rutile: () => "#f08c00", HfO2: () => "#ffe066",
   Nb2O5: () => "#fcc419", Al2O3: () => "#d0bfff", Al2O3_film: () => "#d0bfff", AlOx: () => "#495057", ITO: () => "#63e6be", Air: () => "#ffffff",
-  Generic: () => "#adb5bd", Au: () => "#d4a017", Ag: () => "#c0c0c0", Ti: () => "#7d8597", Cr: () => "#6c757d", Pt: () => "#a5a5a5" };
+  Generic: () => "#adb5bd", Au: () => "#d4a017", Ag: () => "#c0c0c0", Ti: () => "#7d8597", Cr: () => "#6c757d", Pd: () => "#8d99ae", Pt: () => "#a5a5a5" };
 /* Composition-graded layer (one row; the engine computes it as `steps` sub-layers) */
 function isGradedLayer(L) { return !!(L && L.kind !== "group" && L.grade && L.index_mode !== "fixed" && +L.grade.steps >= 1 && S.matByKey[L.material]?.x_label); }
 function gradeEnd(L) { const g = L.grade || {}; return Object.assign({}, L, { x: g.x_bottom ?? L.x, y: g.y_bottom ?? L.y, grade: null }); }

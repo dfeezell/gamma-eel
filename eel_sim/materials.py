@@ -644,6 +644,8 @@ register("Ti", lambda lam, x=0, y=0: _table(T.TI, lam), "Ti", "Metals",
          reference="P. B. Johnson and R. W. Christy, Phys. Rev. B 9, 5056 (1974).", default_type="metal")
 register("Cr", lambda lam, x=0, y=0: _table(T.CR, lam), "Cr", "Metals",
          reference="P. B. Johnson and R. W. Christy, Phys. Rev. B 9, 5056 (1974).", default_type="metal")
+register("Pd", lambda lam, x=0, y=0: _table(T.PD, lam), "Pd", "Metals",
+         reference="P. B. Johnson and R. W. Christy, Phys. Rev. B 9, 5056 (1974).", default_type="metal")
 register("Pt", lambda lam, x=0, y=0: _table(T.PT, lam), "Pt", "Metals",
          reference="W. S. M. Werner, K. Glantschnig, C. Ambrosch-Draxl, J. Phys. Chem. Ref. Data 38, 1013 (2009).",
          default_type="metal")
@@ -651,7 +653,7 @@ register("Pt", lambda lam, x=0, y=0: _table(T.PT, lam), "Pt", "Metals",
 
 # tabulated materials: their valid range is the table's range (np.interp holds the end value outside it)
 for _k, _tab in (("Ta2O5", T.TA2O5), ("TiO2", T.TIO2), ("Nb2O5", T.NB2O5), ("Al2O3_film", T.AL2O3_FILM), ("Au", T.AU),
-                 ("Ag", T.AG), ("Ti", T.TI), ("Cr", T.CR), ("Pt", T.PT)):
+                 ("Ag", T.AG), ("Ti", T.TI), ("Cr", T.CR), ("Pd", T.PD), ("Pt", T.PT)):
     if MATERIALS[_k].get("valid_nm") is None:
         MATERIALS[_k]["valid_nm"] = (float(min(_tab[0])) * 1000, float(max(_tab[0])) * 1000)
 

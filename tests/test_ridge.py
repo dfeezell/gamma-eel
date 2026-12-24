@@ -131,3 +131,12 @@ def test_weakly_held_lateral_mode_is_listed():
     d = design.from_file(json.loads((EX / "inp_1550nm_7qw_offset_ucsb2006.eel.json").read_text()))
     orders = lambda w: [m["order"] for m in solve({**d, "ridge": {"width_um": w}})["modes"]]
     assert orders(3) == [0] and orders(4.4) == [0, 1]
+
+
+@pytest.mark.parametrize("etch, idle, g_th", [(620, 0, 1700), (450, 0, 2000), (620, 17100, 1900), (450, 17100, 5200)])
+def test_published_narrow_ridge_laser(etch, idle, g_th):
+    """Threshold gain of the 1.5 um GaN ridges that Redaelli (dissertation, TU Berlin 2013, Sec. 4.5.2, models A and B without
+    antiguiding) calculated with a commercial 2D solver. The 4000 cm^-1 of model B fills the whole active region there, 17100 only the wells."""
+    d = design.from_file(json.loads((EX / "gan_440nm_4qw_ridge_fbh2015.eel.json").read_text()))
+    d["ridge"].update(etch_nm=etch, unpumped_alpha_cm=idle)
+    assert solve(d)["g_th"] == pytest.approx(g_th, rel=0.03)
