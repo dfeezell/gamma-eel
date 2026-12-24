@@ -36,6 +36,7 @@
         <button data-act="tpl-gaas_1150nm_2qw_fbh2005">1150 nm InGaAs/GaAs, 2 wells, broad area (FBH 2005)</button>
         <button data-act="tpl-gan_405nm_kawaguchi2016">405 nm InGaN/GaN ridge (Panasonic 2016)</button>
         <button data-act="tpl-gan_412nm_3qw_mplane_ucsb2011">412 nm InGaN/GaN, 3 wells, m-plane ridge (UCSB 2011)</button>
+        <button data-act="tpl-inp_1300nm_ridge_pdown_1990">1.3 µm InGaAsP/InP ridge, p-side down, heat (Nakwaski 1990)</button>
         <button data-act="tpl-inp_1300nm_8qw_buried_att1991">1.3 µm InGaAsP/InP, 8 wells, buried 2D (AT&amp;T 1991)</button>
         <button data-act="tpl-gan_440nm_4qw_ridge_fbh2015">440 nm InGaN/GaN, 4 wells, narrow 2D ridge (FBH 2015)</button>
         <button data-act="tpl-gan_450nm_1qw_a_unipress2012">450 nm InGaN/GaN, 1 well, diode A (Unipress 2012)</button>
@@ -113,6 +114,7 @@
       <button data-tab="active">Gain &amp; Current</button>
       <button data-tab="ridge">Cross-Section (2D)</button>
       <button data-tab="far">Far Field</button>
+      <button data-tab="heat">Heat</button>
       <button data-tab="layers">Layer Table</button>
       <button data-tab="materials">Materials</button>
       <button data-tab="notes">Design Notes</button>
@@ -225,6 +227,36 @@
       <div id="plot-ff-map" class="plot short" style="height:440px;display:none"></div>
     </div>
 
+    <div class="tab" id="tab-heat">
+      <div class="plot-opts">
+        <label><input type="checkbox" id="ht-on"> <b>Calculate heat flow</b></label>
+        <label>Mounted <select id="ht-mount"><option value="n">p-side up</option><option value="p">p-side down (flip chip)</option></select></label>
+        <label title="Whole width of the die">Chip width <input type="number" id="ht-chip" step="any" style="width:60px"> µm</label>
+        <label title="After thinning">Substrate <input type="number" id="ht-tsub" step="any" style="width:60px"> µm</label>
+        <label title="0 = the chip's outer face is the heat sink">Solder <select id="ht-sol"></select> <input type="number" id="ht-tsol" step="any" style="width:52px"> µm</label>
+        <label id="ht-fill-l" title="Off: air beside the ridge, so all heat that leaves downward goes through the ridge"><input type="checkbox" id="ht-fill"> Solder fills the sides of the ridge</label>
+      </div>
+      <div class="plot-opts">
+        <label title="0 = no submount; the heat sink begins at the solder">Submount <select id="ht-sm"></select> <input type="number" id="ht-tsm" step="any" style="width:60px"> µm thick</label>
+        <label title="Blank: as wide as the chip"><input type="number" id="ht-wsm" step="any" style="width:60px"> µm wide</label>
+        <label title="Thermal resistance of whatever lies beyond the submount, added to the result">Package <input type="number" id="ht-ext" step="any" style="width:56px"> K/W</label>
+        <label title="Blank: the design's temperature T, at which the gain curve holds">Heat sink at <input type="number" id="ht-sink" step="any" style="width:56px"> °C</label>
+        <span class="spacer"></span><button class="btn sm" id="ht-csv">CSV</button><button class="btn sm" id="ht-csv-f">Map CSV</button>
+      </div>
+      <div class="plot-opts">
+        <label title="Blank: twice the threshold current">Current <input type="number" id="ht-i" step="any" style="width:64px"> mA</label>
+        <label title="Voltage without the series resistance. Blank: photon energy divided by the electron charge">Diode voltage <input type="number" id="ht-v" step="any" style="width:56px"> V</label>
+        <label>Series resistance <input type="number" id="ht-rs" step="any" style="width:52px"> Ω</label>
+        <label title="Threshold grows as exp(ΔT/T₀). Take it from measurements. Blank: no change"><span>T<sub>0</sub></span> <input type="number" id="ht-t0" step="any" style="width:52px"> K</label>
+        <label title="Slope efficiency falls as exp(−ΔT/T₁). Take it from measurements. Blank: no change"><span>T<sub>1</sub></span> <input type="number" id="ht-t1" step="any" style="width:52px"> K</label>
+        <label>Show <select id="ht-view"><option value="near">near the ridge</option><option value="all">whole chip</option></select></label>
+      </div>
+      <div id="ht-kpis" class="kpis"></div>
+      <div id="plot-heat" class="plot short" style="height:440px"></div>
+      <div id="plot-ht-li" class="plot short" style="height:340px;display:none"></div>
+      <div id="ht-out"></div>
+    </div>
+
     <div class="tab" id="tab-layers">
       <div class="plot-opts"><span id="layers-note"></span><span class="spacer"></span><button class="btn sm" data-act="csv-structure">CSV</button></div>
       <div id="layer-table" class="table-wrap"></div>
@@ -253,14 +285,14 @@
     <div class="tab" id="tab-about"><div class="prose">
 <h2>What this version solves</h2>
 <p>One layer stack, uniform along the stripe, in a Fabry-Perot cavity, and the two-dimensional modes of a ridge or a buried heterostructure made from it. Set λ and the cavity at the top, build the stack at the left (click a layer to edit it, drag to move it) and read the results in the tabs. Every edit is solved at once.</p>
-<p>It does not yet solve gratings, passive or modulator sections, current flow or heating. The threshold current assumes uniform current under the stripe width; the Cross-Section tab can add current beside a ridge.</p>
+<p>It does not yet solve gratings, passive or modulator sections, or current flow. The threshold current assumes uniform current under the stripe width; the Cross-Section tab can add current beside a ridge.</p>
 <h2>Waveguide mode</h2>
 <p>In each layer the field obeys</p>
 <span class="eq">d²u/dz² + k<sub>0</sub>²(n² − n<sub>eff</sub>²) u = 0</span>
 <p>TE: u = E in the plane of the layers, with u and du/dz continuous. TM: u = H, with u and (1/n²)du/dz continuous [1, App. 3]. The indices are complex, so layer loss, gain and leakage into a dense substrate all appear in n<sub>eff</sub>; the modal loss is α = 4π Im(n<sub>eff</sub>)/λ. The solution uses exact transfer matrices, so there is no grid to refine.</p>
 <h2>Cross-section (2D): ridge</h2>
 <p>The Cross-Section tab solves Maxwell's equations for all field components in the cross-section, with the finite-element method [2]. Material interfaces, tilted walls included, lie on cell edges. Light that leaks sideways or into the substrate is absorbed at the borders by perfectly matched layers [3], so its loss appears in n<sub>eff</sub>. The insulator and metals have uniform thickness, measured at right angles to each surface; on the contact opening, the outer metal fills up to the flat top.</p>
-<p>Γ counts only the pumped wells: those inside the ridge or, when the etch stops above them, those under its foot. Heating is not calculated. The other tabs still describe the stack alone.</p>
+<p>Γ counts only the pumped wells: those inside the ridge or, when the etch stops above them, those under its foot. The other tabs still describe the stack alone.</p>
 <h2>Cross-section (2D): buried heterostructure</h2>
 <p>The stack is etched into a mesa that holds the wells, and a semiconductor is regrown beside it. The layers above the mesa's top are grown over everything, so they are uniform and the surface is flat. The solver is the same as for the ridge. The regrown material can be semi-insulating or a pair of p-type and n-type blocking layers, which add their free-carrier absorption.</p>
 <p>All current is taken to pass through the wells in the mesa. Leakage through or around the regrown layers and recombination at the mesa's walls are not calculated, so real lasers need more current.</p>
@@ -277,13 +309,19 @@
 <h2>How far to trust the threshold</h2>
 <p>The mode solver is accurate: a separate finite-element calculation gives the same index and loss for every template. The inputs set the error. Injection efficiency and the gain curve are entered, not predicted. So is internal loss beyond doping, unless carrier absorption in the wells is switched on.</p>
 <p>Where a gain curve from other lasers was used, InP and GaAs thresholds came within about 15% of measurement. Expect a larger error when each well must supply a high gain, as with few wells, wells beside the waveguide core or short lasers. For one or two wells, 5 cm⁻¹ more loss raised the threshold by 44 to 57% in three templates. No GaN threshold has been predicted from another laser's curve and confirmed.</p>
-<p>The temperature changes only the refractive indices that depend on it. The gain curve stays as entered, so the threshold does not follow the temperature.</p>
+<p>The temperature changes only the refractive indices that depend on it. The gain curve stays as entered, so the threshold does not follow the temperature. The Heat tab adds that through T<sub>0</sub> and T<sub>1</sub>.</p>
 <h2>Carrier absorption in the wells</h2>
 <p>This option is off in a new design. It adds the loss α = Γ k N of [5], where N is the carrier density in the wells at threshold and k an absorption coefficient that mostly describes intervalence band absorption. More gain needs more carriers, which absorb more, so the threshold is solved with this loss included.</p>
 <p>The coefficient is uncertain. The same authors fitted k = 150 × 10<sup>−18</sup> cm² to 1.55 µm lasers in [5] and 82 × 10<sup>−18</sup> in [6], and quote 35 × 10<sup>−18</sup> for more strongly strained wells. The default is 82, and it is offered only for InP lasers between 1450 and 1650 nm; enter k for any other laser. Carriers in the barriers and confinement layers are left out.</p>
 <h2>Far field</h2>
 <p>The mode's field at the facet is split into plane waves. Each is matched to a wave in air with the electric and magnetic fields along the facet continuous, which gives the obliquity factor of Hockham [7]. The vertical curve of the stack alone uses the exact field of the layers. The cross-section gives both directions, from its vector field.</p>
 <p>The calculation assumes a flat, uncoated facet and one mode. It leaves out light that the facet scatters into other modes, and light that leaks into the substrate or another outer layer.</p>
+<h2>Heat and p-side down mounting</h2>
+<p>The Heat tab solves the steady heat equation in the cross-section with finite elements:</p>
+<span class="eq">∇·(κ∇T) = −q,&nbsp; R<sub>th</sub> = ΔT/(IV − P)</span>
+<p>All heat is released evenly in the pumped wells. The heat sink is held at a fixed temperature below the solder or submount, and every other face is insulated. With p-side down mounting the solder touches the ridge's metal and can fill the space beside it.</p>
+<p>The output power follows from ΔT = R<sub>th</sub>(IV − P), with the threshold growing as exp(ΔT/T<sub>0</sub>) and the slope falling as exp(−ΔT/T<sub>1</sub>) [1, Ch. 2]. T<sub>0</sub>, T<sub>1</sub>, the diode voltage and the series resistance are inputs. The temperature does not change the optical mode, the wavelength or the conductivities.</p>
+<p>Nothing varies along the cavity, so a submount much longer than the chip, or a copper heat sink, conducts better than the calculation says. Enter their published or estimated resistance as the package instead. Thermal conductivities come from [8-13]; thin or heavily doped layers can conduct less. The table in the tab shows every value and lets you replace it.</p>
 <h2>Limits to keep in mind</h2>
 <p>Facet reflectance defaults to the plane-wave value at n<sub>eff</sub>; the confined mode's own reflectance differs somewhat. The group index follows the index models, which are least reliable close to the band gap of the wells. Layers with a fixed index have no dispersion. The nitride models are for light polarized perpendicular to the c-axis.</p>
 <h2>Sources</h2>
@@ -294,6 +332,12 @@
 <p>[5] J. Piprek, P. Abraham, J. E. Bowers, IEEE J. Sel. Topics Quantum Electron. 5, 643 (1999).</p>
 <p>[6] J. Piprek, P. Abraham, J. E. Bowers, IEEE J. Quantum Electron. 36, 366 (2000).</p>
 <p>[7] G. A. Hockham, Electron. Lett. 9, 389 (1973).</p>
+<p>[8] W. Nakwaski, W. Both, Opt. Appl. 20, 125 and 143 (1990).</p>
+<p>[9] O. J. F. Martin, G.-L. Bona, P. Wolf, IEEE J. Quantum Electron. 28, 2582 (1992).</p>
+<p>[10] M. Kuc, R. P. Sarzała, Opt. Appl. 39, 663 (2009); R. P. Sarzała et al., Opto-Electron. Rev. 11, 65 (2003).</p>
+<p>[11] S. Adachi, J. Appl. Phys. 54, 1844 (1983).</p>
+<p>[12] G. R. Jaffe et al., ACS Appl. Mater. Interfaces 11, 11970 (2019).</p>
+<p>[13] M. A. Afromowitz, J. Appl. Phys. 44, 1292 (1973).</p>
 <p>Each index model, doping-absorption model and gain curve lists its own reference: see the Materials tab, the layer editor and the Gain &amp; Current tab. Each template lists its papers in Design Notes. The engine and interface are adapted from <a href="https://github.com/dfeezell/GAMMA-VCSEL" target="_blank" rel="noopener">GAMMA-VCSEL</a>.</p>
     </div></div>
   </section>
@@ -308,5 +352,6 @@
 <script src="web/active.js"></script>
 <script src="web/ridge.js"></script>
 <script src="web/farfield.js"></script>
+<script src="web/heat.js"></script>
 </body>
 </html>

@@ -1,7 +1,8 @@
-"""The saved design file (.eel.json, format "gamma-eel", version 2; 3 with a ridge; 4 with absorption by the wells' carriers).
+"""The saved design file (.eel.json, format "gamma-eel", version 2; 3 with a ridge; 4 with absorption by the wells' carriers;
+5 with heat flow).
 
     cross_sections: [{name, substrate, regions: [{name, width_um, top, stack}], ridge}]     regions from left to right
-                    ridge (version 3): etch, wall, insulator and metal settings, see ridge.py
+                    ridge (version 3): etch, wall, insulator and metal settings, see ridge.py; its "heat": heat.py
     sections:       [{name, role, length_um, cross_section}]                          along the laser axis
     facets:         {R1, R2}                    null = plane-wave reflectance of the mode index
     laser:          {eta_i, polarization, mode, lateral_mode, alpha_extra_cm, carrier_loss}
@@ -33,6 +34,8 @@ def to_file(d):
         out["cross_sections"][0]["ridge"] = d["ridge"]
     if (c.get("carrier_loss") or {}).get("on"):
         out["version"] = 4                                            # older programs would leave this loss out
+    if ((d.get("ridge") or {}).get("heat") or {}).get("enabled"):
+        out["version"] = 5                                            # older programs would drop the mounting without a word
     return out
 
 
@@ -44,8 +47,8 @@ def from_file(f):
         return {k: v for k, v in f.items() if k not in ("format", "version")}
     if f.get("format") != "gamma-eel":
         raise ValueError("This is not a GAMMA-EEL design file.")
-    if int(f.get("version", 0)) not in (2, 3, 4):
-        raise ValueError(f"This file is version {f.get('version')}; this program reads versions 2 to 4. Update the program to open it.")
+    if int(f.get("version", 0)) not in (2, 3, 4, 5):
+        raise ValueError(f"This file is version {f.get('version')}; this program reads versions 2 to 5. Update the program to open it.")
     xs, secs = f.get("cross_sections") or [], f.get("sections") or []
     if len(xs) != 1 or len(secs) != 1 or len(xs[0].get("regions") or []) != 1 or secs[0].get("role") != "gain":
         raise ValueError("This design has several lateral regions or sections along the axis. This version solves one stack in one gain section.")

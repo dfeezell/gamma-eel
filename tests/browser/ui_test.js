@@ -66,10 +66,23 @@ const { chromium } = require("playwright"); const fs = require("fs"), path = req
   // far field: the stack's vertical curve, and both directions of the solved cross-section
   await tab("far"); const ff = await pg.evaluate(() => ({ n: ffCurves().map((c) => c.fwhm_deg), t: document.querySelector("#ff-out").textContent, m: document.querySelector("#plot-ff-map").data.length }));
   assert(ff.n.length === 3 && Math.abs(ff.n[0] - 40.6) < 0.5 && Math.abs(ff.n[1] - ff.n[0]) < 4 && ff.n[2] < ff.n[1] && ff.m === 1, JSON.stringify(ff)); await shot("8-far"); await pg.evaluate(() => document.querySelector("#plot-ff-map").scrollIntoView({ block: "end" })); await shot("8-far-map");
-  { const dl = pg.waitForEvent("download"); await pg.click("#ff-csv"); await (await dl).saveAs("/tmp/_eel.csv"); assert(fs.readFileSync("/tmp/_eel.csv", "utf8").split("\n").length > 700); } await tab("ridge");
+  { const dl = pg.waitForEvent("download"); await pg.click("#ff-csv"); await (await dl).saveAs("/tmp/_eel.csv"); assert(fs.readFileSync("/tmp/_eel.csv", "utf8").split("\n").length > 700); } 
+  // heat: off, then p-side up and down with the power curve of the solved mode
+  await tab("heat"); assert(await pg.evaluate(() => !HT.data)); await pg.click("#ht-on"); await settle();
+  for (const [id, v] of [["#ht-t0", "60"], ["#ht-t1", "120"], ["#ht-rs", "4"]]) { await pg.fill(id, v); await pg.dispatchEvent(id, "change"); }
+  await settle(); const ht = () => pg.evaluate(() => ({ e: HT.error, R: HT.data && HT.data.R_th, cw: !!(HT.data && HT.data.cw), stale: !!ridgeStale() }));
+  const up = await ht(); await shot("8-heat-up"); await pg.selectOption("#ht-mount", "p"); await settle(); const dn = await ht(); await shot("8-heat-down");
+  assert(up.cw && dn.cw && !dn.stale && dn.R < up.R, JSON.stringify([up, dn]));
+  await pg.evaluate(() => document.querySelector("#plot-ht-li").scrollIntoView({ block: "end" })); await shot("8-heat-power");
+  await pg.evaluate(() => document.querySelector("#ht-out").scrollIntoView({ block: "end" })); await shot("8-heat-table");
+  { const dl = pg.waitForEvent("download"); await pg.click("#ht-csv"); await (await dl).saveAs("/tmp/_eel.csv"); assert(fs.readFileSync("/tmp/_eel.csv", "utf8").includes("R_th_K_per_W")); }
+  await pg.click("#ht-on"); await settle(); await tab("ridge");
   const rd = await act("save"); await rd.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 3);
   await act("new-blank"); await settle(); assert(!(await pg.isChecked("#rg-on")));
   // buried heterostructure
+  await act("tpl-inp_1300nm_ridge_pdown_1990"); await settle(); await tab("heat");       // no 2D mode solved: resistance and map only
+  const pd = await pg.evaluate(() => [HT.data && HT.data.R_th, !!(HT.data && HT.data.cw), HT.outline && HT.outline.polygons.length]);
+  assert(Math.abs(pd[0] - 52.6) < 0.5 && !pd[1] && pd[2] > 5, JSON.stringify(pd)); await shot("8-heat-template");
   await act("tpl-inp_1300nm_8qw_buried_att1991"); await settle(); await tab("ridge"); await shot("9-buried-drawn");
   assert((await pg.inputValue("#rg-kind")) === "buried" && !(await pg.isVisible("#rg-ins")) && await pg.isVisible("#rg-fill") && !(await pg.isVisible("#rg-low")));
   await pg.selectOption("#rg-show", "both"); await pg.click("#rg-run"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !BUSY.n, null, { timeout: 120000 }); await pg.waitForTimeout(300);

@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from . import design, export, fabry_perot, farfield, fca, gain, materials, ridge
+from . import design, export, fabry_perot, farfield, fca, gain, heat, materials, ridge
 from .structure import Structure
 
 
@@ -191,6 +191,22 @@ def run_ridge(design_json):
         return ok({"modes": out})
     except Exception as e:
         return fail(e)
+
+
+def run_heat(design_json, laser_json="null"):
+    """Thermal resistance, temperature maps and output power with self-heating; laser: see heat.analyze."""
+    try:
+        r = heat.analyze(_structure(design_json), json.loads(laser_json or "null"))
+        for v in r["maps"].values():
+            v["T"] = np.round(v["T"], 4)
+        return ok({"heat": r})
+    except Exception as e:
+        return fail(e)
+
+
+def heat_materials():
+    """Solders and submounts for the Heat tab."""
+    return ok({"mounts": [{"key": k, "label": v[0]} for k, v in heat.MOUNTS.items()]})
 
 
 def csv_export(design_json, kind, payload_json="{}"):

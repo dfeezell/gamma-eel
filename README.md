@@ -4,8 +4,8 @@ Design tool for edge-emitting lasers, the companion of [GAMMA-VCSEL](https://git
 (`eel_sim`, only numpy) and runs in the browser through Pyodide. InP-based lasers come first.
 
 **This version** solves one layer stack in a Fabry-Perot cavity, and the two-dimensional mode of a ridge or buried heterostructure etched into it: TE and TM modes with loss, gain and substrate leakage,
-confinement factor, far field, losses by layer, threshold gain, efficiency, threshold current from a gain curve, output power and a first-order
-modulation estimate. It does not solve gratings, passive sections, current flow or heat.
+confinement factor, far field, heat flow for p-side up or p-side down mounting, losses by layer, threshold gain, efficiency, threshold current from a gain curve, output power and a first-order
+modulation estimate. It does not solve gratings, passive sections or current flow.
 `HANDOFF.md` is the original plan, with the stages that follow.
 
 ## Run it
@@ -20,6 +20,7 @@ modulation estimate. It does not solve gratings, passive sections, current flow 
 |---|---|
 | `eel_sim/slab.py` | Modes of the stack: exact transfer matrices, complex n_eff |
 | `eel_sim/farfield.py` | Vertical and lateral far field, beam widths |
+| `eel_sim/heat.py` | Heat flow in the cross-section, thermal conductivities, output power with self-heating |
 | `eel_sim/ridge.py` | Ridge cross-section: geometry, mesh, choice of mode, threshold |
 | `eel_sim/fem2d.py` | Full-vector finite-element modes of a cross-section, with its own direct solver (numpy only) |
 | `eel_sim/fabry_perot.py` | Threshold, efficiency, loss by layer, group index, warnings |
@@ -296,7 +297,27 @@ Lateral widths of Redaelli's 1.5 µm GaN ridges, with current spreading and anti
 
 The shallow ridge does not agree, as with its threshold. For a 12 µm wide mesa the vertical far field of the 2D mode equals that of the stack alone within 0.3°.
 
+## Heat and p-side down mounting
+
+Steady heat equation in the cross-section, bilinear finite elements that follow the side walls (`heat.py`). Off by default. Thermal resistances, nothing fitted:
+
+| Laser | This tool | Paper |
+|---|---|---|
+| Nakwaski 1990, 1.3 µm InP ridge, p-side down, 5 × 200 µm | 52.6 K/W | 55 to 61 measured; 52 or 59 calculated |
+| Same, no solder beside the ridge | 101 K/W | 80 to 82 measured on silicon; 83 or 114 calculated |
+| Martin 1992, 670 nm ridge on GaAs, slope of R against 1/κ of the submount, p-side up and down | 44.5 and 56.6 cm⁻¹ | 44 and 59 cm⁻¹, calculated |
+| Same, p-side up: change of R with 0.2 and 0.9 µm of gold on top | −17 and −28% | −17 and −29%, calculated |
+| Dąbrówka 2022, GaN ridge, p-side up on copper, L = 600, 900, 1200 µm, their conductivities | 34.1, 22.7, 17.1 K/W | 34.3, 22.3, 16.9 K/W, calculated |
+
+The etch depth of the Martin laser is not published; 1 µm is assumed. All heat is released in the pumped wells and nothing varies along the cavity.
+Conductivities are values near 300 K; those without a source are marked as assumed in the Heat tab. The output power with heating uses entered T0, T1,
+diode voltage and series resistance and has not been compared with a measured laser.
+
 ## References
+
+W. Nakwaski, W. Both, Opt. Appl. 20, 125 and 143 (1990). O. J. F. Martin, G.-L. Bona, P. Wolf, IEEE J. Quantum Electron. 28, 2582 (1992).
+D. Dąbrówka et al., Opto-Electron. Rev. 30, e144115 (2022). M. Kuc, R. P. Sarzała, Opt. Appl. 39, 663 (2009).
+S. Adachi, J. Appl. Phys. 54, 1844 (1983). G. R. Jaffe et al., ACS Appl. Mater. Interfaces 11, 11970 (2019).
 
 G. A. Hockham, Electron. Lett. 9, 389 (1973).
 
