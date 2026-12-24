@@ -5,7 +5,7 @@ Design tool for edge-emitting lasers, the companion of [GAMMA-VCSEL](https://git
 
 **This version** solves one layer stack in a Fabry-Perot cavity, and the two-dimensional mode of a ridge or buried heterostructure etched into it: TE and TM modes with loss, gain and substrate leakage,
 confinement factor, far field, heat flow for p-side up or p-side down mounting, losses by layer, threshold gain, efficiency, threshold current from a gain curve, output power and a first-order
-modulation estimate. A distributed-feedback (DFB) grating can fill the cavity. DBR and sampled gratings, passive sections and current flow are not solved yet.
+modulation estimate. A distributed-feedback (DFB) grating can fill the cavity, or a phase section and grating mirrors can be added (DBR laser). Sampled gratings, modulator sections and current flow are not solved yet.
 `HANDOFF.md` is the original plan, with the stages that follow.
 
 ## Run it
@@ -22,6 +22,7 @@ modulation estimate. A distributed-feedback (DFB) grating can fill the cavity. D
 | `eel_sim/farfield.py` | Vertical and lateral far field, beam widths |
 | `eel_sim/heat.py` | Heat flow in the cross-section, thermal conductivities, output power with self-heating |
 | `eel_sim/grating.py` | DFB lasers: coupling coefficient, modes, side-mode suppression, facet phases |
+| `eel_sim/dbr.py` | DBR lasers: passive sections, joints, grating mirrors, modes, tuning |
 | `eel_sim/ridge.py` | Ridge cross-section: geometry, mesh, choice of mode, threshold |
 | `eel_sim/fem2d.py` | Full-vector finite-element modes of a cross-section, with its own direct solver (numpy only) |
 | `eel_sim/fabry_perot.py` | Threshold, efficiency, loss by layer, group index, warnings |
@@ -331,7 +332,26 @@ Coupled-wave equations with a phase shift and reflecting facets (`grating.py`); 
 Wenzel's layer thicknesses and indices are not all published; an index of 3.42 instead of 3.45 for the grating layer brings the size within 12%. No measured DFB laser with a
 complete layer table has been compared yet. Hole burning, radiation from higher-order gratings and the change of gain with wavelength are left out.
 
+## DBR lasers
+
+Gain section between complex reflectivities (`dbr.py`). Off by default.
+
+| Case | This tool | Compared with |
+|---|---|---|
+| Three modes of a laser with front grating, phase section and lossy rear grating | gain within 2%, wavelength within 0.03 nm | exact transfer matrix through every index step |
+| Output plus internal loss | equals the light made, to 1e-6 | conservation |
+| Three-section laser, efficiency of the two ends | within 3% of 0.236 and 0.307 | Coldren Example 3.5 |
+| Same, mode spacing | 0.71 nm | 0.702 nm, Coldren Example 3.5 |
+| Two-section laser, mode spacing and threshold modal gain | within 1% | Coldren Example 8.1 |
+| Oh 2019, 1.31 µm buried tunable laser, slope at the cleaved facet | 0.25 W/A (0.22 to 0.31) | 0.24 W/A, measured |
+
+For the Oh laser the injection efficiency, the losses and one spacer are assumed, so the agreement shows consistency, not a prediction. Its threshold (10 mA) needs a gain curve that is not published.
+The grating's peak moves by λΔn/n_g, where Coldren's example divides by n. Reflections at the joints, the current or heat behind an index change, and the change of gain with wavelength are left out.
+
 ## References
+
+S. H. Oh et al., Opt. Express 27, 29241 (2019).
+
 
 H. Kogelnik, C. V. Shank, J. Appl. Phys. 43, 2327 (1972). H. Wenzel et al., Proc. SPIE 5594, 110 (2004).
 

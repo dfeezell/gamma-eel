@@ -87,13 +87,26 @@ const { chromium } = require("playwright"); const fs = require("fs"), path = req
   assert(await pg.evaluate(() => DF.phases.margin_cm.length === 16)); await pg.evaluate(() => document.querySelector("#plot-dfb-p").scrollIntoView({ block: "end" })); await shot("8-dfb-phases");
   { const dl = pg.waitForEvent("download"); await pg.click("#df-csv"); await (await dl).saveAs("/tmp/_eel.csv"); const x = fs.readFileSync("/tmp/_eel.csv", "utf8"); assert(x.includes("kappa_cm") && x.split("\n").length > 1500 && !/undefined|NaN/.test(x)); }
   { const dl = pg.waitForEvent("download"); await pg.click("#df-ph-csv"); await (await dl).saveAs("/tmp/_eel.csv"); assert(fs.readFileSync("/tmp/_eel.csv", "utf8").split("\n").length > 34); }
-  const dg = await act("save"); await dg.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 6); await box("#df-on"); assert(await pg.evaluate(() => !DF.data)); await tab("ridge");
+  const dg = await act("save"); await dg.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 6); await box("#df-on"); assert(await pg.evaluate(() => !DF.data));
+  // DBR laser on the same design, then the published one; the solved 2D mode stays valid
+  await tab("dbr"); assert(await pg.evaluate(() => !DB.data)); await box("#db-on"); await shot("8-dbr");
+  const db = () => pg.evaluate(() => ({ e: DB.error, r: DB.data && DB.data.results, stale: !!ridgeStale() })); let bq = await db();
+  assert(!bq.e && bq.r.two_d && !bq.stale && bq.r.kappa_cm > 1 && Math.abs(bq.r.wavelength - bq.r.bragg_nm) < 1e-3, JSON.stringify(bq));
+  await pg.selectOption("#db-front", "grating"); await settle(); await pg.selectOption("#db-pas", "butt"); await settle(); bq = await db(); assert(!bq.e && bq.r.kL_front > 0 && bq.r.joint < 1 && bq.r.R1 === 0 && Math.abs(bq.r.wavelength - bq.r.bragg_nm) < 1e-3 && await pg.isVisible("#db-gm"), JSON.stringify(bq)); await shot("8-dbr-butt");
+  await set("#db-np", -0.003); assert(Math.abs((await db()).r.wavelength - bq.r.wavelength) > 0.05);
+  const t4 = Date.now(); await pg.click("#db-map-run"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !BUSY.n, null, { timeout: 60000 }); console.log("tuning map in", Date.now() - t4, "ms");
+  assert(await pg.evaluate(() => DB.map.wavelength.length === 24)); await pg.evaluate(() => document.querySelector("#plot-dbr-m").scrollIntoView({ block: "end" })); await shot("8-dbr-map");
+  { const dl = pg.waitForEvent("download"); await pg.click("#db-csv"); await (await dl).saveAs("/tmp/_eel.csv"); const x = fs.readFileSync("/tmp/_eel.csv", "utf8"); assert(x.includes("index_change_of_gratings") && x.split("\n").length > 1200 && !/undefined|NaN/.test(x)); }
+  { const dl = pg.waitForEvent("download"); await pg.click("#db-map-csv"); await (await dl).saveAs("/tmp/_eel.csv"); assert(fs.readFileSync("/tmp/_eel.csv", "utf8").split("\n").length > 50); }
+  const bg = await act("save"); await bg.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 7); await box("#db-on"); assert(await pg.evaluate(() => !DB.data)); await tab("ridge");
   const rd = await act("save"); await rd.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 3);
   await act("new-blank"); await settle(); assert(!(await pg.isChecked("#rg-on")));
   // buried heterostructure
   await act("tpl-inp_1300nm_ridge_pdown_1990"); await settle(); await tab("heat");       // no 2D mode solved: resistance and map only
   const pd = await pg.evaluate(() => [HT.data && HT.data.R_th, !!(HT.data && HT.data.cw), HT.outline && HT.outline.polygons.length]);
   assert(Math.abs(pd[0] - 52.6) < 0.5 && !pd[1] && pd[2] > 5, JSON.stringify(pd)); await shot("8-heat-template");
+  await act("tpl-inp_1310nm_dbr_etri2019"); await settle(); await tab("dbr"); await shot("8-dbr-template"); const et = await db();
+  assert(!et.e && Math.abs(et.r.slope_1_W_per_A - 0.25) < 0.02 && et.r.smsr_dB > 40, JSON.stringify(et)); await pg.evaluate(() => document.querySelector("#plot-dbr-t").scrollIntoView({ block: "end" })); await shot("8-dbr-tuning"); await pg.evaluate(() => document.querySelector("#db-out").scrollIntoView()); await shot("8-dbr-table");
   await act("tpl-inp_1300nm_8qw_buried_att1991"); await settle(); await tab("ridge"); await shot("9-buried-drawn");
   assert((await pg.inputValue("#rg-kind")) === "buried" && !(await pg.isVisible("#rg-ins")) && await pg.isVisible("#rg-fill") && !(await pg.isVisible("#rg-low")));
   await pg.selectOption("#rg-show", "both"); await pg.click("#rg-run"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !BUSY.n, null, { timeout: 120000 }); await pg.waitForTimeout(300);

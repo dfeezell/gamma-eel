@@ -41,6 +41,7 @@
         <button data-act="tpl-gan_440nm_4qw_ridge_fbh2015">440 nm InGaN/GaN, 4 wells, narrow 2D ridge (FBH 2015)</button>
         <button data-act="tpl-gan_450nm_1qw_a_unipress2012">450 nm InGaN/GaN, 1 well, diode A (Unipress 2012)</button>
         <button data-act="tpl-gan_450nm_1qw_b_unipress2012">450 nm InGaN/GaN, 1 well, diode B (Unipress 2012)</button>
+        <button data-act="tpl-inp_1310nm_dbr_etri2019">1.31 µm InGaAsP/InP tunable DBR laser, buried (ETRI 2019)</button>
         <div class="menu-sep">Files</div>
         <button data-act="open">Open design (.eel.json)…</button>
         <button data-act="save">Save design (.eel.json)</button>
@@ -116,10 +117,11 @@
       <button data-tab="far">Far Field</button>
       <button data-tab="heat">Heat</button>
       <button data-tab="dfb">DFB</button>
+      <button data-tab="dbr">DBR</button>
       <button data-tab="layers">Layer Table</button>
       <button data-tab="materials">Materials</button>
       <button data-tab="notes">Design Notes</button>
-      <button data-tab="about">Help &amp; Sources</button>
+      <button data-tab="about">Help</button>
     </nav>
 
     <div class="tab active" id="tab-field">
@@ -287,6 +289,59 @@
       <div id="plot-dfb-p" class="plot short" style="height:420px;display:none"></div>
     </div>
 
+    <div class="tab" id="tab-dbr">
+      <div class="plot-opts">
+        <label><input type="checkbox" id="db-on"> <b>DBR laser</b></label>
+        <label title="At facet 1, left of the gain section">End 1 <select id="db-front"><option value="facet">facet</option><option value="grating">grating</option></select></label>
+        <label id="db-lf-l">length <input type="number" id="db-lf" step="any" style="width:58px"> µm</label>
+        <span class="hint">Gain section <b id="db-la"></b> µm</span>
+        <label title="Passive section between the gain section and the grating at end 2. 0 = none">Phase section <input type="number" id="db-lp" step="any" style="width:58px"> µm</label>
+        <label title="At facet 2, right of the phase section">End 2 <select id="db-rear"><option value="grating">grating</option><option value="facet">facet</option></select></label>
+        <label id="db-lr-l">length <input type="number" id="db-lr" step="any" style="width:58px"> µm</label>
+      </div>
+      <div class="plot-opts">
+        <label title="The layers of the phase section and the gratings">Passive layers <select id="db-pas" style="max-width:230px"><option value="same">same as the gain section (intermixed wells)</option><option value="etched">wells etched away, cladding regrown</option><option value="butt">regrown guide (butt joint)</option></select></label>
+        <label class="db-butt">Guide <select id="db-gm" style="max-width:150px"></select></label>
+        <label class="db-butt" id="db-gx-l"><span></span> <input type="number" id="db-gx" step="any" style="width:70px"></label>
+        <label class="db-butt" id="db-gy-l"><span></span> <input type="number" id="db-gy" step="any" style="width:58px"></label>
+        <label class="db-butt"><input type="number" id="db-gt" step="any" style="width:58px"> nm thick</label>
+        <label title="Modal loss of the passive sections">Loss <input type="number" id="db-al" step="any" style="width:50px"> cm⁻¹</label>
+        <label title="Power each joint passes on. Blank: overlap of the two modes">Joint transmission <input type="number" id="db-joint" step="any" style="width:72px"></label>
+      </div>
+      <div class="plot-opts">
+        <label title="The grooves start at the top of this layer and are filled with what lies above it">Grating in layer <select id="db-layer" style="max-width:190px"></select></label>
+        <label title="Blank: through the whole layer">Groove depth <input type="number" id="db-depth" step="any" style="width:56px"> nm</label>
+        <label>Shape <select id="db-shape"><option value="rect">rectangular</option><option value="sine">sinusoidal</option><option value="triangle">triangular</option></select></label>
+        <label id="db-duty-l" title="Part of each period that is not etched">Duty cycle <input type="number" id="db-duty" step="any" style="width:58px"></label>
+        <label>Order <input type="number" id="db-order" step="1" style="width:42px"></label>
+        <label title="Blank: the period that reflects at the design wavelength">Period <input type="number" id="db-period" step="any" style="width:72px"> nm</label>
+        <label title="Blank: calculated from the grooves. Type a measured value to use it instead">Coupling κ <input type="number" id="db-kappa" step="any" style="width:72px"> cm⁻¹</label>
+      </div>
+      <div class="plot-opts">
+        <label title="Power reflectance of the facets of the DBR laser. 0 = perfect antireflection coating; blank: the cavity's value"><span>R<sub>1</sub></span> <input type="number" id="db-r1" step="any" style="width:68px"></label>
+        <label title="Power reflectance of the facets of the DBR laser. 0 = perfect antireflection coating; blank: the cavity's value"><span>R<sub>2</sub></span> <input type="number" id="db-r2" step="any" style="width:68px"></label>
+        <label id="db-p1-l" title="Phase of the grating at facet 1">Grating phase at facet 1 <input type="number" id="db-p1" step="any" style="width:50px">°</label>
+        <label id="db-p2-l" title="Phase of the grating at facet 2">Grating phase at facet 2 <input type="number" id="db-p2" step="any" style="width:50px">°</label>
+        <label title="Round-trip phase of the cavity. 0: with nothing tuned, a mode sits exactly on the grating's peak. A real laser has a phase that depends on its exact lengths">Cavity phase <input type="number" id="db-comb" step="any" style="width:50px">°</label>
+        <label title="Used for the side-mode suppression only">Current <input type="number" id="db-bias" step="any" style="width:46px"> <span>× I<sub>th</sub></span></label>
+      </div>
+      <div class="plot-opts">
+        <b>Tuning, index change</b>
+        <label id="db-nf-l">grating 1 <input type="number" id="db-nf" step="any" style="width:72px"></label>
+        <label id="db-np-l">phase section <input type="number" id="db-np" step="any" style="width:72px"></label>
+        <label id="db-nr-l">grating 2 <input type="number" id="db-nr" step="any" style="width:72px"></label>
+        <label title="Injected carriers lower the index and absorb. Added to the passive loss for negative index changes only"><span>loss per −0.01</span> <input type="number" id="db-tl" step="any" style="width:50px"> cm⁻¹</label>
+        <label title="End of the tuning curve below. Negative: injected carriers; positive: a heater">curve up to <input type="number" id="db-sweep" step="any" style="width:68px"></label>
+        <span class="spacer"></span><button class="btn sm" id="db-csv">CSV</button>
+      </div>
+      <div id="db-kpis" class="kpis"></div>
+      <div id="plot-dbr-s" class="plot short" style="height:360px"></div>
+      <div id="plot-dbr-t" class="plot short" style="height:340px"></div>
+      <div class="plot-opts" id="db-map-bar" style="display:none"><button class="btn sm" id="db-map-run">Map gratings and phase section</button><label>Show <select id="db-map-show"><option value="wavelength">wavelength</option><option value="smsr_dB">side-mode suppression</option></select></label><span class="spacer"></span><button class="btn sm" id="db-map-csv" disabled>Map CSV</button></div>
+      <div id="plot-dbr-m" class="plot short" style="height:420px;display:none"></div>
+      <div id="db-out"></div>
+    </div>
+
     <div class="tab" id="tab-layers">
       <div class="plot-opts"><span id="layers-note"></span><span class="spacer"></span><button class="btn sm" data-act="csv-structure">CSV</button></div>
       <div id="layer-table" class="table-wrap"></div>
@@ -315,7 +370,7 @@
     <div class="tab" id="tab-about"><div class="prose">
 <h2>What this version solves</h2>
 <p>One layer stack, uniform along the stripe, in a Fabry-Perot cavity, and the two-dimensional modes of a ridge or a buried heterostructure made from it. Set λ and the cavity at the top, build the stack at the left (click a layer to edit it, drag to move it) and read the results in the tabs. Every edit is solved at once.</p>
-<p>A DFB grating can fill the whole length of the cavity. Passive or modulator sections, DBR mirrors and current flow are not solved yet. The threshold current assumes uniform current under the stripe width; the Cross-Section tab can add current beside a ridge.</p>
+<p>A DFB grating can fill the whole length of the cavity. A DBR laser adds a phase section and grating mirrors. Sampled gratings, modulator sections and current flow are not solved yet. The threshold current assumes uniform current under the stripe width; the Cross-Section tab can add current beside a ridge.</p>
 <h2>Waveguide mode</h2>
 <p>In each layer the field obeys</p>
 <span class="eq">d²u/dz² + k<sub>0</sub>²(n² − n<sub>eff</sub>²) u = 0</span>
@@ -360,6 +415,13 @@
 <p>Here g is the net modal gain and δ the distance from the Bragg condition. Every mode is a solution with outgoing light only, and gives its own wavelength and threshold gain. A facet cuts the grating at a phase that cleaving leaves to chance, and that phase decides which mode has the lowest threshold.</p>
 <p>The mirror loss of a DFB laser means the net modal gain its mode needs. It replaces α<sub>m</sub> in the formulas for threshold and efficiency. The side-mode suppression is that of [1, Eqs. 3.85 and 3.89], with the same gain for both modes and spontaneous emission factor β<sub>sp</sub> = 1.25 × 10<sup>−5</sup>.</p>
 <p>Not calculated: holes burned in the gain at high power, light that gratings of second and higher order radiate, and the change of gain with wavelength. κ always comes from the stack alone, also when the 2D mode is used, so enter κ if the grating is much narrower than the mode.</p>
+<h2>DBR lasers</h2>
+<p>The DBR tab uses this design as the gain section and adds passive sections: facet 1, a grating if chosen, the gain section, the phase section, a second grating if chosen, facet 2. Everything outside the gain section acts as one complex reflectivity on each side. A mode is a wavelength where the round-trip phase is a multiple of 2π, and it needs</p>
+<span class="eq">Γg<sub>th</sub> = α<sub>i</sub> + ln(1/|r<sub>1</sub>r<sub>2</sub>|)/L<sub>gain</sub></span>
+<p>This is case (a) of [1, Sec. 3.6]. The gratings obey the same coupled-wave equations as for a DFB, with the passive loss instead of gain, so any strength, length and loss is covered. Here α<sub>m</sub> means all light lost outside the gain section, through the facets and in the passive sections. The efficiencies count only what leaves through the facets.</p>
+<p>The passive sections can keep the same layers, lose the wells, or have a regrown guide. At each joint the light passes with the overlap of the two vertical modes; its reflection is left out. The passive loss is an input.</p>
+<p>The absolute position of the modes depends on lengths to a fraction of a wavelength, which nobody controls. So a mode is placed on the grating's peak when nothing is tuned, and the cavity phase moves it. Tuning is entered as an index change, −0.01 for about 10<sup>18</sup> cm<sup>−3</sup> carriers in a guide [1, Sec. 8.2]. How much current or heat this takes is not calculated.</p>
+<p>Side-mode suppression follows [1, Eqs. 3.81 and 3.85]. The gain is the same at all wavelengths, so modes far from the peak look slightly better than they are.</p>
 <h2>Limits to keep in mind</h2>
 <p>Facet reflectance defaults to the plane-wave value at n<sub>eff</sub>; the confined mode's own reflectance differs somewhat. The group index follows the index models, which are least reliable close to the band gap of the wells. Layers with a fixed index have no dispersion. The nitride models are for light polarized perpendicular to the c-axis.</p>
 <h2>Sources</h2>
@@ -393,5 +455,6 @@
 <script src="web/farfield.js"></script>
 <script src="web/heat.js"></script>
 <script src="web/dfb.js"></script>
+<script src="web/dbr.js"></script>
 </body>
 </html>

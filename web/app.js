@@ -3,11 +3,11 @@
  * stack editor, property forms, plots (Plotly), files and exports. */
 "use strict";
 
-const PY_FILES = ["__init__.py", "_tables.py", "materials.py", "fca.py", "structure.py", "design.py", "slab.py", "gain.py", "fabry_perot.py", "farfield.py", "grating.py", "fem2d.py", "ridge.py", "heat.py", "export.py", "api.py"];
+const PY_FILES = ["__init__.py", "_tables.py", "materials.py", "fca.py", "structure.py", "design.py", "slab.py", "gain.py", "fabry_perot.py", "farfield.py", "grating.py", "dbr.py", "fem2d.py", "ridge.py", "heat.py", "export.py", "api.py"];
 const LAYER_TYPES = [["undoped", "undoped"], ["n-type", "n-type"], ["p-type", "p-type"], ["active", "active (gain)"],
   ["dielectric", "dielectric"], ["oxide", "oxide"], ["metal", "metal"], ["other", "other"]];
 const ROLES = [["none", "—"], ["active", "Active region"]];
-const PLOTS = ["#plot-field", "#plot-mat", "#plot-ar-gain", "#plot-ar-li", "#plot-ridge", "#plot-ff", "#plot-ff-map", "#plot-heat", "#plot-ht-li", "#plot-dfb-s", "#plot-dfb-z", "#plot-dfb-p"];
+const PLOTS = ["#plot-field", "#plot-mat", "#plot-ar-gain", "#plot-ar-li", "#plot-ridge", "#plot-ff", "#plot-ff-map", "#plot-heat", "#plot-ht-li", "#plot-dfb-s", "#plot-dfb-z", "#plot-dfb-p", "#plot-dbr-s", "#plot-dbr-t", "#plot-dbr-m"];
 
 const S = {
   py: null, api: null, design: null, sel: ["stack", 0], collapsed: new Set(), nodeInfo: null,
@@ -129,7 +129,7 @@ async function boot() {
     S.api = S.py.pyimport("eel_sim.api");
     S.materials = call("material_catalog").materials;
     S.materials.forEach((m) => (S.matByKey[m.key] = m));
-    initMaterialsTab(); initStackViews(); initActiveTab(); initRidgeTab(); initFarTab(); initHeatTab(); initDfbTab();
+    initMaterialsTab(); initStackViews(); initActiveTab(); initRidgeTab(); initFarTab(); initHeatTab(); initDfbTab(); initDbrTab();
     PLOTS.forEach((sel) => addPlotBar($(sel)));
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem("eel-design") || "null"); } catch (_) { /* unreadable: start fresh */ }
@@ -266,7 +266,7 @@ function changed() {
   renderStack();
   // an edit committed by leaving a box (its change event fires during blur) cannot replace that box right away
   try { renderProps(); } catch (e) { setTimeout(() => renderProps(), 0); }
-  persist(); autoRun(); ridgeChanged(); heatChanged(); dfbChanged();
+  persist(); autoRun(); ridgeChanged(); heatChanged(); dfbChanged(); dbrChanged();
 }
 const autoRun = debounce(() => withBusy(runAnalysis), 250);
 function runAnalysis(explicit = false) {
@@ -284,7 +284,7 @@ function runAnalysis(explicit = false) {
     $("#c-mode").value = c.mode;
     $("#c-r1").placeholder = $("#c-r2").placeholder = R.R_plane_wave.toFixed(3);
   }
-  plotField(); renderResults(); renderActive(); renderFoot(); farChanged(); heatChanged(); dfbChanged();
+  plotField(); renderResults(); renderActive(); renderFoot(); farChanged(); heatChanged(); dfbChanged(); dbrChanged();
   if ($("#tab-layers").classList.contains("active")) renderLayerTable();
 }
 
@@ -1017,6 +1017,7 @@ $$("#tabs button").forEach((b) => b.addEventListener("click", () => {
   if (b.dataset.tab === "far") renderFar();
   if (b.dataset.tab === "heat") renderHeat();
   if (b.dataset.tab === "dfb") renderDfb();
+  if (b.dataset.tab === "dbr") renderDbr();
   window.dispatchEvent(new Event("resize"));
 }));
 // Submenus open on hover and close only after the pointer has been away for a moment, so a diagonal

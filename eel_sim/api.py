@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from . import design, export, fabry_perot, farfield, fca, gain, grating, heat, materials, ridge
+from . import dbr, design, export, fabry_perot, farfield, fca, gain, grating, heat, materials, ridge
 from .structure import Structure
 
 
@@ -215,6 +215,22 @@ def run_dfb(design_json, base_json="null", phases=0):
     """The DFB laser made from the design; base_json: the finished 2D result to use instead of the stack alone; see grating.analyze."""
     try:
         return ok({"dfb": grating.analyze(_structure(design_json), json.loads(base_json or "null"), int(phases))})
+    except Exception as e:
+        return fail(e)
+
+
+def dbr_layers(design_json):
+    """Layers of the passive sections that can hold the grating."""
+    try:
+        return ok(dbr.layers(_structure(design_json)))
+    except Exception as e:
+        return fail(e)
+
+
+def run_dbr(design_json, base_json="null", grid=0):
+    """The DBR laser with this design as its gain section; arguments as in run_dfb, grid: see dbr.analyze."""
+    try:
+        return ok({"dbr": dbr.analyze(_structure(design_json), json.loads(base_json or "null"), int(grid))})
     except Exception as e:
         return fail(e)
 
