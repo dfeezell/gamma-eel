@@ -50,8 +50,26 @@ The internal loss (10 cm⁻¹) and injection efficiency (0.68) are inputs from t
 differential efficiency is a consistency check and not a prediction. The gain curve belongs to a similar but different laser (Coldren
 Table 4.5), so agreement in threshold is not a validation. With the average of all the paper's lasers (17 cm⁻¹, 0.81) as input, the results differ.
 
+With the gain curve measured by Raring et al. (2004) on similar wells instead, the threshold is 111 mA.
+
+InP templates with ten centered wells and five offset wells, against Raring et al. (2004), 50 µm broad-area lasers:
+
+| Quantity | This tool | Paper |
+|---|---|---|
+| Confinement, centered wells, paper's indices (share of the field intensity) | 0.123 | 0.123, calculated |
+| Confinement, offset wells, paper's indices | 0.014 (0.015 with the text's 175 nm spacer) | 0.016, calculated |
+| Confinement, this tool's material indices | 0.143 centered, 0.010 offset | |
+| Loss from doping, centered and offset | 4.9 and 0.9 cm⁻¹ | 26 and 23 cm⁻¹ total, measured |
+| Threshold current density, offset wells, 1400 µm | 1800 A/cm² | 1240 A/cm², from the paper's gain fit |
+
+The paper's indices are read from its Fig. 2 (±0.003) and are the templates' default. The confinement depends strongly on the index
+model, most of all for offset wells. Doping explains only a small part of the measured internal loss, and absorption by carriers in the
+wells is not modeled, so the internal loss of a new design has to be entered.
+
 ## References
 
 Coldren: L. A. Coldren, S. W. Corzine, M. L. Mašanović, *Diode Lasers and Photonic Integrated Circuits*, 2nd ed., Wiley (2012).
 
 J. Piprek, P. Abraham, J. E. Bowers, IEEE J. Sel. Topics Quantum Electron. 5, 643 (1999), and IEEE J. Quantum Electron. 36, 366 (2000).
+
+J. W. Raring, E. J. Skogen, S. P. DenBaars, L. A. Coldren, J. Crystal Growth 273, 26 (2004).

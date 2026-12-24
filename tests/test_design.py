@@ -71,6 +71,23 @@ def test_inp_template_against_the_papers():
     assert th["I_th_mA"] == pytest.approx(114, rel=0.1) and th["J_th_terminal"] == pytest.approx(743, rel=0.1)
 
 
+@pytest.mark.parametrize("name, overlap, eta_d_inv", [("inp_1550nm_10qw_centered_ucsb2004", 0.123, 3.0), ("inp_1550nm_5qw_offset_ucsb2004", 0.016, 4.85)])
+def test_centered_and_offset_wells_against_raring(name, overlap, eta_d_inv):
+    """Raring et al., J. Crystal Growth 273, 26 (2004): the authors' own confinement factors, with the indices read from their
+    Fig. 2, and the measured inverse differential efficiency near 750 and 1400 um (Fig. 11). The offset stack in their Table 1 has a
+    15 nm thicker spacer than their text, which lowers its confinement."""
+    r = solve(design.from_file(json.loads((EX / f"{name}.eel.json").read_text("utf-8"))))
+    assert r["overlap_active"] == pytest.approx(overlap, rel=0.01 if overlap > 0.1 else 0.15)
+    assert 1 / r["eta_d"] == pytest.approx(eta_d_inv, rel=0.06)
+
+
+def test_threshold_of_the_piprek_laser_with_the_raring_gain_curve():
+    """A gain curve measured on one set of lasers predicts the measured threshold (114 mA) of another."""
+    f = json.loads(json.dumps(INP))
+    f["active_region"]["curve"]["key"] = "ingaasp_70A"
+    assert solve(design.from_file(f))["active_model"]["threshold"]["I_th_mA"] == pytest.approx(114, rel=0.05)
+
+
 def test_browser_calls():
     d = json.dumps(json.loads(api.load_file(json.dumps(INP)))["design"])
     for out in (api.material_catalog(), api.gain_catalog(), api.node_info(d), api.layer_table(d), api.index_profile(d),

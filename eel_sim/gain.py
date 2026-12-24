@@ -87,6 +87,13 @@ LIBRARY = {
         J=(44, 0, 1040), J_kind="measured fit (two-parameter)",
         ref=REF_COLDREN + "; data from J. W. Raring, PhD dissertation, UC Santa Barbara (2006)",
         note="No carrier-density fit, so no differential gain or modulation estimate."),
+    "ingaasp_70A": dict(
+        label="InGaAsP/InGaAsP 70 Å QW, +1% compressive (≈1550 nm, InP)", system="InP", well_nm=7.0, wavelength_nm=1550,
+        N=None, N2=None,
+        J=(43, 0, 1140), J_kind="measured fit (two-parameter)",
+        ref="J. W. Raring, E. J. Skogen, S. P. DenBaars, L. A. Coldren, J. Crystal Growth 273, 26 (2004), ten centered wells",
+        note="Measured on 50 µm broad-area lasers. The material gain is the measured modal gain divided by the authors' confinement of "
+             "0.123. No carrier-density fit, so no differential gain or modulation estimate."),
     "ingan_25A_farrell": dict(
         label="In0.15Ga0.85N 25 Å QW, m-plane (≈400–450 nm)", system="GaN", well_nm=2.5, wavelength_nm=405,
         N=None, N2=(8.0, 2400),
