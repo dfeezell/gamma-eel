@@ -1,0 +1,203 @@
+{
+ "format": "gamma-eel",
+ "version": 2,
+ "name": "1.55 µm InGaAsP/InP 7-well offset broad-area laser (UCSB 2006)",
+ "design_wavelength": 1550,
+ "temperature": 20,
+ "notes": "Sources\n[1] M. N. Sysak, J. W. Raring, J. S. Barton, M. Dummer, D. J. Blumenthal, L. A. Coldren, \"A single regrowth integration platform for photonic circuits incorporating tunable SGDBR lasers and quantum-well EAMs\", IEEE Photon. Technol. Lett. 18, 1630 (2006), DOI 10.1109/LPT.2006.878153. The device is its offset quantum-well laser (OQW).\n[2] M. N. Sysak, J. W. Raring, J. S. Barton, H. N. Poulsen, D. J. Blumenthal, L. A. Coldren, \"A 10 Gb/s monolithically integrated, filterless, InGaAsP/InP widely tunable wavelength converter with conversion gain\", manuscript in the 2007 reprint book of L. A. Coldren's group (coldren.ece.ucsb.edu): measured threshold points, Fig. 4.\n\nFrom the papers\nSeven 6.5 nm wells, eight 8 nm barriers, 15 nm InP stop etch, waveguide with a 1.41 µm band gap and n = 2×10¹⁷ cm⁻³, 50 µm broad-area lasers. Injection efficiency 0.75 and loss 10 cm⁻¹, Table I of [1].\n\nPublished values to compare with\nConfinement 0.062 (calculated by the authors). Transparency current density 246 A/cm² and material gain parameter 826 cm⁻¹, for all wells together.\nMeasured threshold current density of broad-area lasers against threshold modal gain, read from the plot: 365 A/cm² at 18 cm⁻¹, 410 at 23.7, 450 at 27.6, 540 at 35.3, 850 at 58.\n\nChoices made here, not in the papers\nThe gain curve is that of other lasers from the same group (Raring et al., J. Crystal Growth 273, 26 (2004)), so the threshold is a prediction. The papers do not say whether their current densities are at the contact or in the wells. Both are read as the current in the wells, so compare with the current density reaching the wells.\nWaveguide thickness 345 nm: given in [1] for the version with extra wells in the waveguide, taken to be the same here.\nRefractive indices come from this tool's material models.\nWell and barrier compositions are not given: In₀.₇₆Ga₀.₂₄As₀.₇₉P₀.₂₁ wells (+1% strain), and barriers with −0.3% strain and a 1.22 µm band gap, as in the 2004 templates.\nDoping of the InP on both sides (10¹⁸ cm⁻³) and the facet reflectance (0.30) are assumed. The extra modal loss is what is left of the measured loss after the calculated doping loss.",
+ "cross_sections": [
+  {
+   "name": "Cross-section 1",
+   "substrate": {
+    "name": "n-InP buffer (thick)",
+    "material": "InP",
+    "x": 0.0,
+    "y": 0.0,
+    "thickness": 0,
+    "thickness_unit": "nm",
+    "index_mode": "model",
+    "n_real": 3.5,
+    "n_imag": 0.0,
+    "real_index_only": false,
+    "absorption": 0.0,
+    "layer_type": "n-type",
+    "doping": 1e+18,
+    "absorption_mode": "doping",
+    "sigma_fc": null,
+    "fca_model": "",
+    "color": null,
+    "grade": null,
+    "kind": "layer"
+   },
+   "regions": [
+    {
+     "name": "Stripe",
+     "width_um": 50,
+     "top": {
+      "name": "p-InP cladding (thick)",
+      "material": "InP",
+      "x": 0.0,
+      "y": 0.0,
+      "thickness": 0,
+      "thickness_unit": "nm",
+      "index_mode": "model",
+      "n_real": 3.5,
+      "n_imag": 0.0,
+      "real_index_only": false,
+      "absorption": 0.0,
+      "layer_type": "p-type",
+      "doping": 1e+18,
+      "absorption_mode": "doping",
+      "sigma_fc": null,
+      "fca_model": "",
+      "color": null,
+      "grade": null,
+      "kind": "layer"
+     },
+     "stack": [
+      {
+       "name": "Barrier",
+       "material": "InGaAsP_xy",
+       "x": 0.3025,
+       "y": 0.5661,
+       "thickness": 8,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0.0,
+       "layer_type": "undoped",
+       "doping": 0.0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      },
+      {
+       "kind": "group",
+       "name": "Wells",
+       "repeats": 7,
+       "role": "active",
+       "color": null,
+       "children": [
+        {
+         "name": "Quantum well",
+         "material": "InGaAsP_xy",
+         "x": 0.24,
+         "y": 0.79,
+         "thickness": 6.5,
+         "thickness_unit": "nm",
+         "index_mode": "model",
+         "n_real": 3.5,
+         "n_imag": 0.0,
+         "real_index_only": false,
+         "absorption": 0.0,
+         "layer_type": "active",
+         "doping": 0.0,
+         "absorption_mode": "manual",
+         "sigma_fc": null,
+         "fca_model": "",
+         "color": null,
+         "grade": null,
+         "kind": "layer"
+        },
+        {
+         "name": "Barrier",
+         "material": "InGaAsP_xy",
+         "x": 0.3025,
+         "y": 0.5661,
+         "thickness": 8,
+         "thickness_unit": "nm",
+         "index_mode": "model",
+         "n_real": 3.5,
+         "n_imag": 0.0,
+         "real_index_only": false,
+         "absorption": 0.0,
+         "layer_type": "undoped",
+         "doping": 0.0,
+         "absorption_mode": "manual",
+         "sigma_fc": null,
+         "fca_model": "",
+         "color": null,
+         "grade": null,
+         "kind": "layer"
+        }
+       ]
+      },
+      {
+       "name": "Stop etch (InP)",
+       "material": "InP",
+       "x": 0.0,
+       "y": 0.0,
+       "thickness": 15,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0.0,
+       "layer_type": "undoped",
+       "doping": 0.0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      },
+      {
+       "name": "Waveguide (1.41 µm)",
+       "material": "InGaAsP",
+       "x": 0.7467,
+       "y": 0.0,
+       "thickness": 345,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0.0,
+       "layer_type": "n-type",
+       "doping": 2e+17,
+       "absorption_mode": "doping",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "name": "Gain section",
+   "role": "gain",
+   "length_um": 500,
+   "cross_section": 0
+  }
+ ],
+ "facets": {
+  "R1": 0.3,
+  "R2": 0.3
+ },
+ "laser": {
+  "eta_i": 0.75,
+  "polarization": "TE",
+  "mode": 0,
+  "alpha_extra_cm": 7.6
+ },
+ "active_region": {
+  "enabled": true,
+  "curve": {
+   "key": "ingaasp_70A",
+   "current": "J"
+  },
+  "route": "J"
+ }
+}

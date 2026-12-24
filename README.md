@@ -66,6 +66,20 @@ The paper's indices are read from its Fig. 2 (±0.003) and are the templates' de
 model, most of all for offset wells. Doping explains only a small part of the measured internal loss, and absorption by carriers in the
 wells is not modeled, so the internal loss of a new design has to be entered.
 
+InP template with seven offset wells, against Sysak et al. (2006, 2007), 50 µm broad-area lasers. The material indices are this tool's and
+the gain curve is Raring's, so nothing is fitted to these lasers except their measured loss:
+
+| Threshold modal gain (cm⁻¹) | This tool (A/cm²) | Measured (A/cm²) |
+|---|---|---|
+| 18 | 394 | 365 |
+| 23.7 | 429 | 410 |
+| 27.6 | 455 | 450 |
+| 35.3 | 511 | 540 |
+| 58 | 718 | 850 |
+
+The confinement factor is 0.059 here and 0.062 in the paper. The measured points are read from a plot. The papers do not say whether
+their current densities include the injection efficiency; both are read the same way.
+
 ## References
 
 Coldren: L. A. Coldren, S. W. Corzine, M. L. Mašanović, *Diode Lasers and Photonic Integrated Circuits*, 2nd ed., Wiley (2012).
@@ -73,3 +87,5 @@ Coldren: L. A. Coldren, S. W. Corzine, M. L. Mašanović, *Diode Lasers and Phot
 J. Piprek, P. Abraham, J. E. Bowers, IEEE J. Sel. Topics Quantum Electron. 5, 643 (1999), and IEEE J. Quantum Electron. 36, 366 (2000).
 
 J. W. Raring, E. J. Skogen, S. P. DenBaars, L. A. Coldren, J. Crystal Growth 273, 26 (2004).
+
+M. N. Sysak et al., IEEE Photon. Technol. Lett. 18, 1630 (2006); wavelength-converter manuscript in the 2007 reprint book of L. A. Coldren's group.

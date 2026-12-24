@@ -88,6 +88,19 @@ def test_threshold_of_the_piprek_laser_with_the_raring_gain_curve():
     assert solve(design.from_file(f))["active_model"]["threshold"]["I_th_mA"] == pytest.approx(114, rel=0.05)
 
 
+def test_measured_thresholds_of_the_sysak_lasers():
+    """Threshold current density against threshold modal gain of 50 um lasers with seven offset wells, read from Sysak et al. (2007), Fig. 4,
+    and their confinement factor 0.062 (IEEE Photon. Technol. Lett. 18, 1630 (2006)). The gain curve comes from other lasers and the
+    indices from the material models, so this is a prediction."""
+    d = design.from_file(json.loads((EX / "inp_1550nm_7qw_offset_ucsb2006.eel.json").read_text("utf-8")))
+    assert solve(d)["gamma"] == pytest.approx(0.062, rel=0.08)
+    for modal_gain, j_measured in ((18, 365), (23.7, 410), (27.6, 450), (35.3, 540), (58, 850)):
+        d["cavity"]["length_um"] = 1e4 * np.log(1 / 0.3) / (modal_gain - 10.036)
+        r = solve(d)
+        assert r["modal_gain_th"] == pytest.approx(modal_gain, rel=0.01)
+        assert r["active_model"]["threshold"]["J_th"] == pytest.approx(j_measured, rel=0.17)
+
+
 def test_browser_calls():
     d = json.dumps(json.loads(api.load_file(json.dumps(INP)))["design"])
     for out in (api.material_catalog(), api.gain_catalog(), api.node_info(d), api.layer_table(d), api.index_profile(d),
