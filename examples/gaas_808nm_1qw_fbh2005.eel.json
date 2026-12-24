@@ -1,0 +1,224 @@
+{
+ "format": "gamma-eel",
+ "version": 2,
+ "name": "808 nm GaAsP/AlGaAs single-well broad-area laser (FBH 2005)",
+ "design_wavelength": 808,
+ "temperature": 25,
+ "notes": "Source\nA. Knauer, G. Erbert, R. Staske, B. Sumpf, H. Wenzel, M. Weyers, \"High-power 808 nm lasers with a super-large optical cavity\", Semicond. Sci. Technol. 20, 621 (2005), DOI 10.1088/0268-1242/20/6/024. Structure D of Table 1.\n\nFrom the paper\nOne tensile-strained 14 nm GaAsP well, 1.5 µm Al₀.₄₅Ga₀.₅₅As on each side, 0.35 µm Al₀.₇₀Ga₀.₃₀As claddings, GaAs contact and substrate. TM light. Uncoated 100 µm by 1 mm laser, pulsed. Internal efficiency 0.88, internal loss 0.7 cm⁻¹.\n\nPublished values to compare with\nThreshold current 354 mA, differential efficiency 0.84, both measured. Modal gain coefficient 13.2 cm⁻¹, transparency current density 148 A/cm². Far field 18° (not calculated by this tool yet).\nStructures A, B, C and E differ in the thickness of the confinement layers (0.75, 1.0, 1.2, 2.0 µm) and claddings (0.7, 0.5, 0.4, 0.3 µm). Measured modal gain coefficients: 17.7, 16.0, 14.8, 11.8 cm⁻¹. Measured thresholds: 279, 291, 314, 402 mA. Change the layers here to try them.\n\nChoices made here, not in the paper\nThe gain curve is fitted to this structure, so its threshold is a consistency check. The other four structures are predictions.\nThe paper does not give the well's composition or index: 3.60 is assumed.\nRefractive indices of AlGaAs come from this tool's material models. The graded interfaces are left out. The 100 nm contact thickness, the facet reflectance (0.30) and a temperature of 25 °C are assumed.\nThe extra modal loss is what is left of the measured loss after the calculated absorption and leakage into the substrate.",
+ "cross_sections": [
+  {
+   "name": "Cross-section 1",
+   "substrate": {
+    "name": "GaAs substrate",
+    "material": "AlGaAs",
+    "x": 0.0,
+    "y": 0.0,
+    "thickness": 0,
+    "thickness_unit": "nm",
+    "index_mode": "model",
+    "n_real": 3.5,
+    "n_imag": 0.0,
+    "real_index_only": false,
+    "absorption": 0.0,
+    "layer_type": "undoped",
+    "doping": 0.0,
+    "absorption_mode": "manual",
+    "sigma_fc": null,
+    "fca_model": "",
+    "color": null,
+    "grade": null,
+    "kind": "layer"
+   },
+   "regions": [
+    {
+     "name": "Stripe",
+     "width_um": 100,
+     "top": {
+      "name": "Air",
+      "material": "Air",
+      "x": 0.0,
+      "y": 0.0,
+      "thickness": 0,
+      "thickness_unit": "nm",
+      "index_mode": "model",
+      "n_real": 3.5,
+      "n_imag": 0.0,
+      "real_index_only": false,
+      "absorption": 0.0,
+      "layer_type": "undoped",
+      "doping": 0.0,
+      "absorption_mode": "manual",
+      "sigma_fc": null,
+      "fca_model": "",
+      "color": null,
+      "grade": null,
+      "kind": "layer"
+     },
+     "stack": [
+      {
+       "name": "p-GaAs contact",
+       "material": "AlGaAs",
+       "x": 0.0,
+       "y": 0.0,
+       "thickness": 100,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0.0,
+       "layer_type": "undoped",
+       "doping": 0.0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      },
+      {
+       "name": "p-Al₀.₇₀Ga₀.₃₀As cladding",
+       "material": "AlGaAs_Gehrsitz",
+       "x": 0.7,
+       "y": 0.0,
+       "thickness": 350,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0.0,
+       "layer_type": "undoped",
+       "doping": 0.0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      },
+      {
+       "name": "p-side Al₀.₄₅Ga₀.₅₅As confinement",
+       "material": "AlGaAs_Gehrsitz",
+       "x": 0.45,
+       "y": 0.0,
+       "thickness": 1500,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0.0,
+       "layer_type": "undoped",
+       "doping": 0.0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      },
+      {
+       "kind": "group",
+       "name": "Well",
+       "repeats": 1,
+       "role": "active",
+       "color": null,
+       "children": [
+        {
+         "name": "GaAsP quantum well",
+         "material": "Generic",
+         "x": 0.0,
+         "y": 0.0,
+         "thickness": 14,
+         "thickness_unit": "nm",
+         "index_mode": "fixed",
+         "n_real": 3.6,
+         "n_imag": 0.0,
+         "real_index_only": false,
+         "absorption": 0.0,
+         "layer_type": "active",
+         "doping": 0.0,
+         "absorption_mode": "manual",
+         "sigma_fc": null,
+         "fca_model": "",
+         "color": null,
+         "grade": null,
+         "kind": "layer"
+        }
+       ]
+      },
+      {
+       "name": "n-side Al₀.₄₅Ga₀.₅₅As confinement",
+       "material": "AlGaAs_Gehrsitz",
+       "x": 0.45,
+       "y": 0.0,
+       "thickness": 1500,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0.0,
+       "layer_type": "undoped",
+       "doping": 0.0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      },
+      {
+       "name": "n-Al₀.₇₀Ga₀.₃₀As cladding",
+       "material": "AlGaAs_Gehrsitz",
+       "x": 0.7,
+       "y": 0.0,
+       "thickness": 350,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0.0,
+       "layer_type": "undoped",
+       "doping": 0.0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "name": "Gain section",
+   "role": "gain",
+   "length_um": 1000,
+   "cross_section": 0
+  }
+ ],
+ "facets": {
+  "R1": 0.3,
+  "R2": 0.3
+ },
+ "laser": {
+  "eta_i": 0.88,
+  "polarization": "TM",
+  "mode": 0,
+  "alpha_extra_cm": 0.55
+ },
+ "active_region": {
+  "enabled": true,
+  "curve": {
+   "key": "gaasp_140A_tm",
+   "current": "J"
+  },
+  "route": "J"
+ }
+}

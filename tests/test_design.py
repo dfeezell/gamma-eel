@@ -101,6 +101,63 @@ def test_measured_thresholds_of_the_sysak_lasers():
         assert r["active_model"]["threshold"]["J_th"] == pytest.approx(j_measured, rel=0.17)
 
 
+def _example(name):
+    return design.from_file(json.loads((EX / f"{name}.eel.json").read_text("utf-8")))
+
+
+@pytest.mark.parametrize("d_co, d_cl, eta_i, alpha_i, modal_gain, i_th, eta_d", [
+    (750, 700, 0.97, 1.0, 17.7, 279, 0.90), (1000, 500, 0.95, 1.1, 16.0, 291, 0.86), (1200, 400, 0.92, 0.8, 14.8, 314, 0.86),
+    (1500, 350, 0.88, 0.7, 13.2, 354, 0.84), (2000, 300, 0.87, 0.7, 11.8, 402, 0.80)])
+def test_808_nm_lasers_with_five_waveguides(d_co, d_cl, eta_i, alpha_i, modal_gain, i_th, eta_d):
+    """Knauer et al., Semicond. Sci. Technol. 20, 621 (2005), Table 1: measured modal gain coefficient, threshold and efficiency of
+    1 mm lasers. The gain curve comes from the fourth structure only; TM mode."""
+    d = _example("gaas_808nm_1qw_fbh2005")
+    st = d["stack"]
+    st[1]["thickness"] = st[5]["thickness"] = d_cl
+    st[2]["thickness"] = st[4]["thickness"] = d_co
+    d["cavity"].update(eta_i=eta_i, alpha_extra_cm=0.0)
+    d["cavity"]["alpha_extra_cm"] = alpha_i - solve(d)["alpha_i"]
+    r = solve(d)
+    assert r["polarization"] == "TM" and not r["active_model"]["threshold"]["warnings"]
+    assert 1240 * r["gamma"] == pytest.approx(modal_gain, rel=0.12)
+    assert r["active_model"]["threshold"]["I_th_mA"] == pytest.approx(i_th, rel=0.12)
+    assert r["eta_d"] == pytest.approx(eta_d, rel=0.03)
+
+
+def test_1150_nm_lasers_with_thick_gaas_waveguides():
+    """Erbert et al., IEEE J. Sel. Topics Quantum Electron. 11, 1217 (2005): calculated confinement 0.74% (two wells) and 0.35% (one),
+    measured modal gain coefficients 11 cm^-1 (two wells) and 22, 9, 6 cm^-1 (one well, 0.2, 2.0 and 3.4 um waveguides)."""
+    d = _example("gaas_1150nm_2qw_fbh2005")
+    r = solve(d)
+    assert r["gamma"] == pytest.approx(0.0074, rel=0.05) and not r["leaky"]
+    assert r["active_model"]["threshold"]["J_th_terminal"] == pytest.approx(310, rel=0.1)
+    del d["stack"][4:6]
+    for width, clad, modal_gain in ((200, 900, 22), (2000, 900, 9), (3400, 450, 6)):
+        d["stack"][1]["thickness"] = d["stack"][5]["thickness"] = clad
+        d["stack"][2]["thickness"] = d["stack"][4]["thickness"] = width / 2
+        r = solve(d)
+        assert 1550 * r["gamma"] == pytest.approx(modal_gain, rel=0.12)
+    assert r["gamma"] == pytest.approx(0.0035, rel=0.03)
+
+
+@pytest.mark.parametrize("name, overlap, alpha_i, alpha_metal", [("a", 0.0095, 26.5, 7.3), ("b", 0.0101, 20.5, 1.4)])
+def test_450_nm_waveguides_against_muziol(name, overlap, alpha_i, alpha_metal):
+    """Muziol et al., Acta Phys. Pol. A 122, 1031 (2012), Table: the authors' own confinement, internal loss and metal loss. The index
+    models differ, so the confinement is held to 20% and the metal loss to 3 cm^-1."""
+    r = solve(_example(f"gan_450nm_1qw_{name}_unipress2012"))
+    assert r["overlap_active"] == pytest.approx(overlap, rel=0.2)
+    assert r["alpha_i"] == pytest.approx(alpha_i, rel=0.1)
+    assert r["layers"][0]["alpha_cm"] == pytest.approx(alpha_metal, abs=3)
+
+
+def test_1310_nm_superlattice_laser():
+    """Babichev et al., arXiv:2408.02469, structure 2: 1 mm laser, about 1.4 kA/cm^2 and an external efficiency of 0.37."""
+    r = solve(_example("inp_1310nm_superlattice_2024"))
+    assert r["n_wells"] == 23
+    assert r["active_model"]["threshold"]["J_th_terminal"] == pytest.approx(1400, rel=0.1)
+    assert r["eta_d"] == pytest.approx(0.37, rel=0.08)
+
+
 def test_browser_calls():
     d = json.dumps(json.loads(api.load_file(json.dumps(INP)))["design"])
     for out in (api.material_catalog(), api.gain_catalog(), api.node_info(d), api.layer_table(d), api.index_profile(d),

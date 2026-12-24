@@ -48,6 +48,22 @@ LIBRARY = {
         J=(110, 50, 1600), J_kind="radiative + barrier + Auger (C = 3.5e-30 cm^6/s, 100 Å barriers)",
         J_alt=(105, 70, 2000), J_alt_kind="radiative only",
         ref=REF_COLDREN, note=""),
+    "gaasp_140A_tm": dict(
+        label="GaAsP/AlGaAs 140 Å QW, −0.57% tensile, TM gain (≈808 nm, GaAs)", system="GaAs", well_nm=14.0, wavelength_nm=808,
+        N=None, N2=None,
+        J=(130, 0, 1240), J_kind="measured fit (two-parameter)",
+        ref="A. Knauer et al., Semicond. Sci. Technol. 20, 621 (2005), structure D", tm=True,
+        note="TM gain. Measured on 100 µm broad-area lasers. The transparency current density is the paper's 148 A/cm² at the contact times "
+             "its internal efficiency of 0.88. The material gain is the measured modal gain divided by this tool's confinement of 0.0107. "
+             "No carrier-density fit, so no differential gain or modulation estimate."),
+    "ingaas_gaas_60A": dict(
+        label="In0.34Ga0.66As/GaAs 60 Å QW, strained (≈1150 nm, GaAs)", system="GaAs", well_nm=6.0, wavelength_nm=1150,
+        N=None, N2=None,
+        J=(48, 0, 1550), J_kind="measured fit (two-parameter)",
+        ref="G. Erbert et al., IEEE J. Sel. Topics Quantum Electron. 11, 1217 (2005), structure D",
+        note="Measured on broad-area lasers with two wells. The transparency current density per well is half the paper's 110 A/cm² at the "
+             "contact times its internal efficiency of 0.88. The material gain is the measured modal gain divided by this tool's "
+             "confinement of 0.0071. No carrier-density fit, so no differential gain or modulation estimate."),
     "gaas_bulk": dict(
         label="Bulk GaAs (current per area for 80 Å)", system="GaAs", well_nm=8.0, wavelength_nm=870,
         N=(1.85, 6, 4200), N2=(1.85, 1500),
@@ -94,6 +110,14 @@ LIBRARY = {
         ref="J. W. Raring, E. J. Skogen, S. P. DenBaars, L. A. Coldren, J. Crystal Growth 273, 26 (2004), ten centered wells",
         note="Measured on 50 µm broad-area lasers. The material gain is the measured modal gain divided by the authors' confinement of "
              "0.123. No carrier-density fit, so no differential gain or modulation estimate."),
+    "ingaas_inalgaas_10A_sl": dict(
+        label="In0.74Ga0.26As/InAlGaAs superlattice, 10 Å layers (≈1310 nm, InP)", system="InP", well_nm=1.0, wavelength_nm=1310,
+        N=None, N2=None,
+        J=(21.7, 0, 1950), J_kind="measured fit (two-parameter)",
+        ref="A. Babichev et al., arXiv:2408.02469 (2024), structure 2",
+        note="Measured on 100 µm broad-area lasers with 23 periods. The current density is per InGaAs layer. The material gain is the measured "
+             "modal gain divided by this tool's confinement of 0.0235. The layers are coupled, so the curve holds only for this "
+             "superlattice. No carrier-density fit, so no differential gain or modulation estimate."),
     "ingan_25A_farrell": dict(
         label="In0.15Ga0.85N 25 Å QW, m-plane (≈400–450 nm)", system="GaN", well_nm=2.5, wavelength_nm=405,
         N=None, N2=(8.0, 2400),

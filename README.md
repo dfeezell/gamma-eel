@@ -80,6 +80,41 @@ the gain curve is Raring's, so nothing is fitted to these lasers except their me
 The confinement factor is 0.059 here and 0.062 in the paper. The measured points are read from a plot. The papers do not say whether
 their current densities include the injection efficiency; both are read the same way.
 
+GaAs template, 808 nm, one GaAsP well, TM light, against Knauer et al. (2005), 100 µm by 1 mm lasers. The gain curve is fitted to structure D;
+the other rows are predictions, with the paper's internal loss and efficiency as input:
+
+| Structure (confinement layer) | Modal gain coefficient, tool / measured (cm⁻¹) | Threshold, tool / measured (mA) |
+|---|---|---|
+| A (0.75 µm) | 19.7 / 17.7 | 260 / 279 |
+| B (1.0 µm) | 16.5 / 16.0 | 303 / 291 |
+| C (1.2 µm) | 14.9 / 14.8 | 335 / 314 |
+| D (1.5 µm), fitted | 13.2 / 13.2 | 387 / 354 |
+| E (2.0 µm) | 11.6 / 11.8 | 446 / 402 |
+
+GaAs template, 1150 nm, thick GaAs waveguide, against Erbert et al. (2005). The gain curve is fitted to the two-well laser:
+
+| Quantity | This tool | Paper |
+|---|---|---|
+| Confinement factor, two wells | 0.0071 | 0.0074, calculated |
+| Confinement factor, one well | 0.0035 | 0.0035, calculated |
+| Modal gain coefficient, one well, 0.2 / 2.0 / 3.4 µm waveguide | 21.5 / 8.3 / 5.4 cm⁻¹ | 22 / 9 / 6 cm⁻¹, measured |
+| Threshold current density, 1 mm (fitted laser) | 334 A/cm² | 310 A/cm², measured |
+| Threshold current density, 4 mm, coated | 152 A/cm² | 200 A/cm², measured |
+
+GaN templates, 450 nm, against Muzioł et al. (2012), who calculated these numbers with other index models. Layer absorption is the paper's:
+
+| Quantity | Diode A, tool / paper | Diode B, tool / paper |
+|---|---|---|
+| Share of the field intensity in the well | 0.0108 / 0.0095 | 0.0118 / 0.0101 |
+| Internal loss | 27.0 / 26.5 cm⁻¹ | 22.2 / 20.5 cm⁻¹ |
+| Of which in the gold contact | 4.8 / 7.3 cm⁻¹ | 0.5 / 1.4 cm⁻¹ |
+
+The paper gives no cavity length or facet reflectance, and its measured thresholds (about 28 and 17.5 kA/cm²) are far above what the
+library's c-plane gain curve gives (6.7 and 4.0 kA/cm²), so these templates test the waveguide only.
+
+InP template, 1.31 µm superlattice, against Babichev et al. (2024): threshold 1.38 kA/cm² here and about 1.4 measured, external efficiency 0.35
+and 0.37, at 1 mm. The gain curve, loss and efficiency come from the same lasers, so this is a consistency check.
+
 ## References
 
 Coldren: L. A. Coldren, S. W. Corzine, M. L. Mašanović, *Diode Lasers and Photonic Integrated Circuits*, 2nd ed., Wiley (2012).
@@ -89,3 +124,11 @@ J. Piprek, P. Abraham, J. E. Bowers, IEEE J. Sel. Topics Quantum Electron. 5, 64
 J. W. Raring, E. J. Skogen, S. P. DenBaars, L. A. Coldren, J. Crystal Growth 273, 26 (2004).
 
 M. N. Sysak et al., IEEE Photon. Technol. Lett. 18, 1630 (2006); wavelength-converter manuscript in the 2007 reprint book of L. A. Coldren's group.
+
+A. Knauer et al., Semicond. Sci. Technol. 20, 621 (2005).
+
+G. Erbert et al., IEEE J. Sel. Topics Quantum Electron. 11, 1217 (2005); F. Bugge et al., IEEE Photon. Technol. Lett. 17, 1145 (2005).
+
+G. Muzioł et al., Acta Phys. Pol. A 122, 1031 (2012).
+
+A. Babichev et al., arXiv:2408.02469 (2024).
