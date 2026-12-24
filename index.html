@@ -186,7 +186,15 @@
         <label title="Absorption of the wells beyond the ridge's foot, which get no current. 0 = lossless.">Unpumped wells α <input type="number" id="rg-ua" step="any" style="width:64px"> cm⁻¹</label>
       </div>
       <div class="plot-opts">
-        <button class="btn primary" id="rg-run" title="Takes about 10 to 20 seconds">▶ Solve the 2D modes</button>
+        <label title="Current that reaches the wells beside the ridge. It adds to the threshold current, and those wells add some gain."><input type="checkbox" id="rg-cs"> <b>Current spreading</b></label>
+        <label title="How far the pumped wells reach beyond the ridge's foot, on each side">Width beside the ridge <input type="number" id="rg-csw" step="any" style="width:64px"> µm</label>
+        <label title="Material gain in those wells, compared with the gain under the ridge. The source uses 50%.">gain there <input type="number" id="rg-csg" step="any" style="width:56px"> %</label>
+        <label title="Carriers lower the index of the pumped wells, which weakens the guiding of the ridge"><input type="checkbox" id="rg-ag"> <b>Antiguiding</b></label>
+        <label title="Also called the linewidth enhancement factor α: index change per gain change">Factor R <input type="number" id="rg-r" step="any" style="width:56px"></label>
+        <label title="Absorption of the wells with no carriers. It sets the index change that is there before any gain. Blank: estimated from the gain curve, if that has a carrier-density fit.">Wells' α without carriers <input type="number" id="rg-a0" step="any" style="width:70px"> cm⁻¹</label>
+      </div>
+      <div class="plot-opts">
+        <button class="btn primary" id="rg-run" title="Takes about 10 to 20 seconds, and longer with current spreading or antiguiding">▶ Solve the 2D modes</button>
         <label>Lateral mode <select id="rg-mode"><option value="0">0 (fundamental)</option></select></label>
         <label>Show <select id="rg-show"><option value="both">structure and mode</option><option value="s">structure only</option></select></label>
         <label><input type="checkbox" id="rg-scale" checked> Equal scales</label>
@@ -195,6 +203,7 @@
       <div id="rg-kpis" class="kpis"></div>
       <div id="plot-ridge" class="plot short" style="height:460px"></div>
       <div id="rg-out"></div>
+      <div id="plot-rg-gain" class="plot short" style="height:340px;display:none"></div>
     </div>
 
     <div class="tab" id="tab-layers">
@@ -225,14 +234,19 @@
     <div class="tab" id="tab-about"><div class="prose">
 <h2>What this version solves</h2>
 <p>One layer stack, uniform along the stripe, in a Fabry-Perot cavity, and the two-dimensional mode of a ridge etched into it. Set λ and the cavity at the top, build the stack at the left (click a layer to edit it, drag to move it) and read the results in the tabs. Every edit is solved at once.</p>
-<p>It does not yet solve buried heterostructures, the far field, gratings, passive or modulator sections, current flow or heating. The threshold current assumes uniform current under the stripe width.</p>
+<p>It does not yet solve buried heterostructures, the far field, gratings, passive or modulator sections, current flow or heating. The threshold current assumes uniform current under the stripe width; the Ridge tab can add current beside it.</p>
 <h2>Waveguide mode</h2>
 <p>In each layer the field obeys</p>
 <span class="eq">d²u/dz² + k<sub>0</sub>²(n² − n<sub>eff</sub>²) u = 0</span>
 <p>TE: u = E in the plane of the layers, with u and du/dz continuous. TM: u = H, with u and (1/n²)du/dz continuous [1, App. 3]. The indices are complex, so layer loss, gain and leakage into a dense substrate all appear in n<sub>eff</sub>; the modal loss is α = 4π Im(n<sub>eff</sub>)/λ. The solution uses exact transfer matrices, so there is no grid to refine.</p>
 <h2>Ridge (2D)</h2>
 <p>The Ridge tab solves Maxwell's equations for all field components in the cross-section, with the finite-element method [2]. Material interfaces, tilted walls included, lie on cell edges. Light that leaks sideways or into the substrate is absorbed at the borders by perfectly matched layers [3], so its loss appears in n<sub>eff</sub>. The insulator and metals have uniform thickness, measured at right angles to each surface; on the contact opening, the outer metal fills up to the flat top.</p>
-<p>Γ counts only the pumped wells: those inside the ridge or, when the etch stops above them, those under its foot. Current spreading and heating are not calculated, so the threshold current of a shallow ridge comes out too low. The other tabs still describe the stack alone.</p>
+<p>Γ counts only the pumped wells: those inside the ridge or, when the etch stops above them, those under its foot. Heating is not calculated. The other tabs still describe the stack alone.</p>
+<h2>Current spreading and antiguiding</h2>
+<p>Both options are off in a new design. Without them, the threshold current of a narrow or shallow ridge comes out too low. They follow the step model of [4]:</p>
+<span class="eq">g(x) = g under the ridge,&nbsp; g/2 within w<sub>s</sub> beside it,&nbsp; −α<sub>unpumped</sub> beyond<br>Δn(x) = −(λ/4π) R [g(x) + α<sub>0</sub>] where there is current,&nbsp; 0 beyond</span>
+<p>R is the antiguiding factor, the same as the linewidth enhancement factor α of [1, Eq. 5.74], and α<sub>0</sub> is the wells' absorption without carriers. The mode is solved again as g rises, until its net gain equals the mirror loss. If the carriers push the light out of the ridge first, the mode has no threshold. The current in the side wells, 2w<sub>s</sub>L J(g/2), is added to the threshold current.</p>
+<p>w<sub>s</sub>, R and α<sub>0</sub> are inputs, not predictions. Take them from an electrical simulation, from gain and index spectra, or from thresholds measured on several ridge widths.</p>
 <h2>Confinement factor</h2>
 <p>Γ is the modal gain per unit of material gain when all wells have the same gain. It is found by solving the mode with a small gain in the wells. For TE it equals (n<sub>well</sub>/n<sub>eff</sub>) times the plain field overlap [1, Eq. 6.22], which is listed next to it.</p>
 <h2>Threshold, efficiency and current</h2>
@@ -244,6 +258,7 @@
 <p>[1] L. A. Coldren, S. W. Corzine, M. L. Mašanović, <i>Diode Lasers and Photonic Integrated Circuits</i>, 2nd ed., Wiley (2012).</p>
 <p>[2] J.-F. Lee, D.-K. Sun, Z. J. Cendes, IEEE Trans. Microwave Theory Tech. 39, 1262 (1991); J. Jin, <i>The Finite Element Method in Electromagnetics</i>, 3rd ed., Wiley (2014).</p>
 <p>[3] W. C. Chew, W. H. Weedon, Microwave Opt. Technol. Lett. 7, 599 (1994).</p>
+<p>[4] L. Redaelli et al., IEEE J. Quantum Electron. (2015), DOI 10.1109/JQE.2015.2444662, arXiv:1603.02528; L. Redaelli, dissertation, TU Berlin (2013), Sec. 4.5.</p>
 <p>Each index model, doping-absorption model and gain curve lists its own reference: see the Materials tab, the layer editor and the Gain &amp; Current tab. Each template lists its papers in Design Notes. The engine and interface are adapted from <a href="https://github.com/dfeezell/GAMMA-VCSEL" target="_blank" rel="noopener">GAMMA-VCSEL</a>.</p>
     </div></div>
   </section>

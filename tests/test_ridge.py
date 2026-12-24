@@ -138,7 +138,7 @@ def test_published_narrow_ridge_laser(etch, idle, g_th):
     """Threshold gain of the 1.5 um GaN ridges that Redaelli (dissertation, TU Berlin 2013, Sec. 4.5.2, models A and B without
     antiguiding) calculated with a commercial 2D solver. The 4000 cm^-1 of model B fills the whole active region there, 17100 only the wells."""
     d = design.from_file(json.loads((EX / "gan_440nm_4qw_ridge_fbh2015.eel.json").read_text()))
-    d["ridge"].update(etch_nm=etch, unpumped_alpha_cm=idle)
+    d["ridge"].update(etch_nm=etch, unpumped_alpha_cm=idle, spreading=False, antiguiding=False)
     assert solve(d)["g_th"] == pytest.approx(g_th, rel=0.03)
 
 
@@ -149,3 +149,56 @@ def test_every_mode_from_one_solution():
     assert [r["lateral_mode"] for r, _, _ in every] == [0, 1]
     d["cavity"]["lateral_mode"] = 1
     assert every[1][0]["g_th"] == pytest.approx(solve(d)["g_th"])
+
+
+def narrow(**ridge_settings):
+    d = design.from_file(json.loads((EX / "gan_440nm_4qw_ridge_fbh2015.eel.json").read_text()))
+    d["ridge"].update(ridge_settings)
+    return d
+
+
+def test_published_threshold_with_spreading_and_antiguiding():
+    """Redaelli, dissertation, Sec. 4.5.2, model D, deep ridge: threshold gain 2000 cm^-1 and 96 mA (90 to 110 mA measured)."""
+    r = solve(narrow())
+    assert r["g_th"] == pytest.approx(2000, rel=0.08)
+    t = r["active_model"]["threshold"]
+    assert 90 < t["I_th_mA"] < 110 and 0.2 < t["I_side_mA"] / t["I_th_mA"] < 0.5
+    assert r["gain_curve"][0][1] == pytest.approx(-1, abs=1)                       # Fig. 4.15
+    assert r["g_th"] * r["gamma"] == pytest.approx(r["alpha_i"] + r["alpha_m"], rel=1e-3)
+
+
+def test_antiguiding_can_prevent_lasing():
+    """Same source, Fig. 4.11, shallow ridge with R = 10 and nothing else: the modal gain peaks near 40 cm^-1 at about 1900 cm^-1."""
+    r = solve(narrow(etch_nm=450, spreading=False, alpha0_cm=0, unpumped_alpha_cm=0))
+    g, top = max(r["gain_curve"], key=lambda p: p[1])
+    assert r["g_th"] is None and r["no_threshold"] and "active_model" not in r
+    assert top + 0.4 == pytest.approx(37, abs=5) and 1200 < g < 2300
+    assert any("does not reach threshold" in w for w in r["warnings"])
+
+
+def test_followed_mode_equals_a_new_solution():
+    """The mode followed to a changed permittivity is a mode of a cross-section built with that permittivity."""
+    import numpy as np
+    from eel_sim.fem2d import CrossSection, Follow
+    x, z = np.meshgrid(np.linspace(0, 3000, 11), np.linspace(-1500, 1500, 11))
+    n = np.full((10, 10), 3.2)
+    n[4:6, :3] = 3.4
+    eps = np.repeat((n ** 2)[:, :, None], 3, 2).astype(complex)
+    cs = CrossSection(x, z, eps, 1550, "magnetic")
+    m = cs.solve(3.3, 2, keep=True)[0]
+    core, side = np.flatnonzero(n.ravel() == 3.4), np.array([43, 53])
+    f = Follow(cs, m, [core, side])
+    d = np.array([-0.2 - 0.05j, 0.1 + 0.02j])
+    ne = f.to(d / 2) and f.to(d)
+    new = eps.reshape(-1, 3).copy()
+    new[core] += d[0]
+    new[side] += d[1]
+    ref = min(CrossSection(x, z, new.reshape(eps.shape), 1550, "magnetic").solve(ne, 2), key=lambda q: abs(q.n_eff - ne))
+    assert abs(ne - ref.n_eff) < 1e-8
+    assert np.allclose(f.mode().weight, ref.weight, atol=1e-4)
+
+
+def test_no_side_current_when_the_wells_are_etched_away():
+    a, b = (solve(narrow(etch_nm=760, spreading=on, antiguiding=False)) for on in (True, False))
+    assert "side" not in a and a["g_th"] == pytest.approx(b["g_th"], rel=2e-3)
+    assert a["active_model"]["threshold"]["I_th_mA"] == pytest.approx(b["active_model"]["threshold"]["I_th_mA"], rel=2e-3)

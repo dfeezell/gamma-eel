@@ -6,7 +6,8 @@
 const RG = { all: [], data: null, key: "", outline: null, error: "" };
 const RG_DEF = { enabled: false, width_um: null, width_at: "top", etch_nm: null, angle_left_deg: 90, angle_right_deg: null,
   insulator: { material: "SiO2", thickness_nm: 200 }, opening_um: null, metals: [{ material: "Ti", thickness_nm: 20 }, { material: "Au", thickness_nm: 300 }],
-  outside: "Air", unpumped_alpha_cm: 0, cladding_nm: 1500 };
+  outside: "Air", unpumped_alpha_cm: 0, cladding_nm: 1500,
+  spreading: false, spread_um: 1, spread_gain: 0.5, antiguiding: false, antiguiding_factor: 4, alpha0_cm: null };
 const RG_NUM = {
   "rg-width": [(r) => r.width_um, (r, v) => (r.width_um = v), { min: 0, minEx: true, max: 500, label: "Ridge width", unit: "µm" }],
   "rg-etch": [(r) => r.etch_nm, (r, v) => (r.etch_nm = v), { min: 0, minEx: true, max: 1e5, label: "Etch depth", unit: "nm", blank: true }],
@@ -17,7 +18,12 @@ const RG_NUM = {
   "rg-open": [(r) => r.opening_um, (r, v) => (r.opening_um = v), { min: 0, max: 500, label: "Contact opening", unit: "µm", blank: true }],
   "rg-t1": [(r) => r.metals[0].thickness_nm, (r, v) => (r.metals[0].thickness_nm = v), { min: 0, max: 1e4, label: "Metal thickness", unit: "nm" }],
   "rg-t2": [(r) => r.metals[1].thickness_nm, (r, v) => (r.metals[1].thickness_nm = v), { min: 0, max: 1e4, label: "Metal thickness", unit: "nm" }],
-  "rg-ua": [(r) => r.unpumped_alpha_cm, (r, v) => (r.unpumped_alpha_cm = v), { min: 0, max: 1e5, label: "Absorption of the unpumped wells", unit: "cm⁻¹" }] };
+  "rg-ua": [(r) => r.unpumped_alpha_cm, (r, v) => (r.unpumped_alpha_cm = v), { min: 0, max: 1e5, label: "Absorption of the unpumped wells", unit: "cm⁻¹" }],
+  "rg-csw": [(r) => r.spread_um, (r, v) => (r.spread_um = v), { min: 0, minEx: true, max: 100, label: "Width beside the ridge", unit: "µm" }],
+  "rg-csg": [(r) => +(100 * r.spread_gain).toPrecision(6), (r, v) => (r.spread_gain = v / 100), { min: 0, max: 100, label: "Gain beside the ridge", unit: "%" }],
+  "rg-r": [(r) => r.antiguiding_factor, (r, v) => (r.antiguiding_factor = v), { min: 0, max: 50, label: "Antiguiding factor", unit: "" }],
+  "rg-a0": [(r) => r.alpha0_cm, (r, v) => (r.alpha0_cm = v), { min: 0, max: 1e5, label: "Absorption without carriers", unit: "cm⁻¹", blank: true }] };
+const RG_BOX = { "rg-cs": ["spreading", ["rg-csw", "rg-csg"]], "rg-ag": ["antiguiding", ["rg-r", "rg-a0"]] };   // option and its settings
 const RG_SEL = { "rg-at": [(r) => r.width_at, (r, v) => (r.width_at = v)], "rg-ins": [(r) => r.insulator.material, (r, v) => (r.insulator.material = v)],
   "rg-m1": [(r) => r.metals[0].material, (r, v) => (r.metals[0].material = v)], "rg-m2": [(r) => r.metals[1].material, (r, v) => (r.metals[1].material = v)] };
 
@@ -34,6 +40,7 @@ function initRidgeTab() {
   $("#rg-ins").innerHTML = opts(["Dielectrics"]); $("#rg-m1").innerHTML = $("#rg-m2").innerHTML = opts(["Metals"]);
   const edit = (fn) => { const r = ridgeOf(S.design); fn(r); S.design.ridge = r; ridgeFromDesign(); changed(); };
   $("#rg-on").addEventListener("change", (e) => edit((r) => (r.enabled = e.target.checked)));
+  for (const [id, [name]] of Object.entries(RG_BOX)) $("#" + id).addEventListener("change", (e) => edit((r) => (r[name] = e.target.checked)));
   for (const [id, [, put, rule]] of Object.entries(RG_NUM)) $("#" + id).addEventListener("change", (e) => {
     const v = rule.blank && e.target.value.trim() === "" && !e.target.validity.badInput ? null : readNum(e.target, rule);
     edit((r) => put(r, v));
@@ -48,6 +55,7 @@ function ridgeFromDesign() {
   const r = ridgeOf(S.design); $("#rg-on").checked = !!r.enabled;
   for (const [id, [get]] of Object.entries(RG_NUM)) { const el = $("#" + id); el.value = get(r) ?? ""; el.dataset.good = el.value; el.disabled = !r.enabled; }
   for (const [id, [get]] of Object.entries(RG_SEL)) { $("#" + id).value = get(r); $("#" + id).disabled = !r.enabled; }
+  for (const [id, [name, subs]] of Object.entries(RG_BOX)) { const el = $("#" + id); el.checked = !!r[name]; el.disabled = !r.enabled; for (const q of subs) $("#" + q).disabled = !r.enabled || !r[name]; }
   $("#rg-run").disabled = !r.enabled;
 }
 // show the lateral mode the design asks for, or the lowest one when the ridge does not hold it
@@ -119,7 +127,7 @@ function ridgePlot() {
 }
 function ridgeResults() {
   const k = $("#rg-kpis"), out = $("#rg-out"), st = $("#rg-state"), o = RG.outline;
-  k.innerHTML = ""; out.innerHTML = ""; st.textContent = "";
+  k.innerHTML = ""; out.innerHTML = ""; st.textContent = ""; ridgeGainPlot();
   if (!(S.design.ridge && S.design.ridge.enabled)) { out.innerHTML = `<p class="note" style="padding-top:12px">Switch on “Etch a ridge” to give this stack a two-dimensional cross-section.</p>`; return; }
   if (RG.error) { out.innerHTML = `<ul class="rt-chk"><li class="warn">${richText(RG.error)}</li></ul>`; return; }
   const size = o ? `<p class="note" style="padding-top:8px">Ridge width ${fmt(o.w_top_um, 3)} µm at the top and ${fmt(o.w_floor_um, 3)} µm at the foot; pumped wells ${fmt(o.w_pumped_um, 3)} µm; etch depth ${fmt(o.etch_nm, 4)} nm of ${fmt(o.epi_nm, 4)} nm.</p>` : "";
@@ -128,17 +136,32 @@ function ridgeResults() {
   $("#rg-mode").innerHTML = r.modes.map((m) => `<option value="${m.order}">${m.order}${m.order ? "" : " (fundamental)"}</option>`).join(""); $("#rg-mode").value = r.lateral_mode;
   k.innerHTML = [kpi("Effective index n<sub>eff</sub>", r.n_eff.toFixed(5)), kpi("Confinement Γ (pumped wells)", fmt(100 * r.gamma, 2), "%"),
     kpi("Losses α<sub>i</sub> / α<sub>m</sub>", `${fmt(r.alpha_i, 2)} / ${fmt(r.alpha_m, 2)}`, "cm⁻¹"), kpi("Threshold gain g<sub>th</sub>", fmt(r.g_th, 2), "cm⁻¹"),
-    kpi("Differential efficiency η<sub>d</sub>", fmt(100 * r.eta_d, 2), "%"),
+    kpi("Differential efficiency η<sub>d</sub>", r.eta_d == null ? "—" : fmt(100 * r.eta_d, 2), "%"),
     ...(t && t.I_th_mA ? [kpi("Threshold current I<sub>th</sub>", fmt(t.I_th_mA, 2), "mA")] : [])].join("");
   const pairs = [["Effective index n<sub>eff</sub>", "n_eff", 5], ["Group index n<sub>g</sub>", "n_g", 3], ["Confinement factor Γ", "gamma", 3], ["Absorption (cm⁻¹)", "alpha_absorption", 2],
-    ["Leakage (cm⁻¹)", "alpha_leakage", 2], ["Threshold gain g<sub>th</sub> (cm⁻¹)", "g_th", 2]];
-  out.innerHTML = warnHTML(r.warnings) + size
+    ["Leakage (cm⁻¹)", "alpha_leakage", 2], ...(r.gamma_side ? [["Part of Γ from the wells beside the ridge", "gamma_side", 3]] : []), ...(r.index_change ? [["Index change of the wells under the ridge", "index_change", 3]] : []), ["Threshold gain g<sub>th</sub> (cm⁻¹)", "g_th", 2]];
+  const cur = t && t.I_side_mA ? `<p class="note">Of the ${fmt(t.I_th_mA, 2)} mA at threshold, ${fmt(t.I_side_mA, 2)} mA flows beside the ridge. J<sub>th</sub> = ${fmt(t.J_th_terminal / 1000, 2)} kA/cm² for the ridge's own area.</p>` : "";
+  out.innerHTML = warnHTML(r.warnings) + size + cur
     + `<table class="t"><thead><tr><th>Quantity</th><th class="r">Ridge (2D)</th><th class="r">Stack alone (1D)</th></tr></thead><tbody>${pairs.map(([l, q, d]) =>
       `<tr><td>${l}</td><td class="n">${fmt(q === "alpha_leakage" ? Math.max(r[q], 0) : r[q], d)}</td><td class="n">${A ? fmt(A[q], d) : "—"}</td></tr>`).join("")}</tbody></table>
     <table class="t" style="margin-top:14px"><thead><tr><th>Lateral mode</th><th class="r">n<sub>eff</sub></th><th class="r">Γ (%)</th><th class="r">Loss (cm⁻¹)</th><th class="r">of which leakage</th><th class="r">Threshold gain (cm⁻¹)</th></tr></thead><tbody>${r.modes.map((m) =>
-      `<tr><td>${m.order}${m.order === r.lateral_mode ? " (shown)" : ""}</td><td class="n">${m.n_eff.toFixed(5)}</td><td class="n">${fmt(100 * m.gamma, 2)}</td><td class="n">${fmt(m.loss_cm, 2)}</td><td class="n">${fmt(Math.max(m.leakage_cm, 0), 2)}</td><td class="n">${fmt(m.g_th, 2)}</td></tr>`).join("")}</tbody></table>
+      `<tr><td>${m.order}${m.order === r.lateral_mode ? " (shown)" : ""}</td><td class="n">${m.n_eff.toFixed(5)}</td><td class="n">${fmt(100 * m.gamma, 2)}</td><td class="n">${fmt(m.loss_cm, 2)}</td><td class="n">${fmt(Math.max(m.leakage_cm, 0), 2)}</td><td class="n">${m.g_th == null ? "not reached" : fmt(m.g_th, 2)}</td></tr>`).join("")}</tbody></table>
     <table class="t" style="margin-top:14px"><thead><tr><th>Region</th><th class="r">Share of the mode (%)</th><th class="r">Modal loss (cm⁻¹)</th></tr></thead><tbody>${r.layers.map((L) =>
       `<tr><td>${subHTML(L.name)}</td><td class="n">${(100 * L.overlap).toFixed(3)}</td><td class="n">${L.alpha_cm ? fmt(L.alpha_cm, 2) : "0"}</td></tr>`).join("")}</tbody></table>`;
+}
+// net modal gain of the mode shown while the material gain rises (only when the carriers act on the mode)
+function ridgeGainPlot() {
+  const el = $("#plot-rg-gain"), r = RG.data && !RG.error && !ridgeStale() && S.design.ridge && S.design.ridge.enabled ? RG.data.results : null, c = r && r.gain_curve;
+  if (!c || c.length < 2) { Plotly.purge(el); el.style.display = "none"; return; }
+  el.style.display = "";
+  const x = c.map((p) => p[0]), y = c.map((p) => p[1]), need = r.modal_gain_needed, lo = Math.min(0, ...y), hi = Math.max(need, ...y), pad = 0.08 * (hi - lo);
+  Plotly.react(el, [
+    { type: "scatter", mode: "lines+markers", x, y, name: `Lateral mode ${r.lateral_mode}`, line: { color: "#1f6fb5", width: 2.2 }, marker: { color: "#1f6fb5", size: 6 }, hovertemplate: "g = %{x:.0f} cm⁻¹<br>net modal gain = %{y:.2f} cm⁻¹<extra></extra>" },
+    { type: "scatter", mode: "lines", x: [0, Math.max(...x)], y: [need, need], name: "Needed at threshold (α<sub>m</sub> + extra loss)", line: { color: "#c0392b", width: 1.6, dash: "dash" }, hoverinfo: "skip" }],
+  { font: PLOT_FONT, margin: { l: 66, r: 20, t: 40, b: 52 }, paper_bgcolor: "#fff", plot_bgcolor: "#fff", showlegend: true,
+    xaxis: { ...AXIS, mirror: true, title: { text: "Material gain of the wells under the ridge (cm⁻¹)" }, range: [0, Math.max(...x)] },
+    yaxis: { ...AXIS, mirror: true, title: { text: "Net modal gain (cm⁻¹)" }, range: [lo - pad, hi + pad] },
+    legend: { orientation: "h", xref: "paper", x: 1, xanchor: "right", yref: "paper", y: 1.01, yanchor: "bottom", bgcolor: "rgba(0,0,0,0)" } }, PLOT_CONFIG);
 }
 function ridgeCSV(field) {
   if (!RG.data || ridgeStale()) { toast("Solve the 2D mode first.", true); return; }
@@ -146,5 +169,6 @@ function ridgeCSV(field) {
   if (field) return download(`${slug()}_ridge_field.csv`, csvText([["z_um \\ x_um", ...f.x.map((x) => x / 1000)], ...f.z.map((z, i) => [z / 1000, ...f.I[i]])]));
   const flat = (o) => Object.entries(o || {}).filter(([, v]) => ["number", "string", "boolean"].includes(typeof v));
   download(`${slug()}_ridge_results.csv`, csvText([["quantity", "value"], ...flat(r), ...flat(r.active_model && r.active_model.threshold), [], ["region", "overlap", "modal_loss_cm-1"],
-    ...r.layers.map((L) => [L.name, L.overlap, L.alpha_cm]), [], ["lateral_mode", "n_eff", "gamma", "loss_cm-1", "leakage_cm-1", "g_th_cm-1"], ...r.modes.map((m) => [m.order, m.n_eff, m.gamma, m.loss_cm, m.leakage_cm, m.g_th])]));
+    ...r.layers.map((L) => [L.name, L.overlap, L.alpha_cm]), [], ["lateral_mode", "n_eff", "gamma", "loss_cm-1", "leakage_cm-1", "g_th_cm-1"], ...r.modes.map((m) => [m.order, m.n_eff, m.gamma, m.loss_cm, m.leakage_cm, m.g_th]),
+    ...(r.gain_curve && r.gain_curve.length ? [[], ["material_gain_cm-1", "net_modal_gain_cm-1"], ...r.gain_curve] : [])]));
 }

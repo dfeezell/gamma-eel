@@ -59,6 +59,15 @@ const { chromium } = require("playwright"); const fs = require("fs"), path = req
   await pg.setViewportSize({ width: 900, height: 800 }); await settle(); await shot("9-ridge-narrow"); await pg.setViewportSize({ width: 1500, height: 900 });
   const rd = await act("save"); await rd.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 3);
   await act("new-blank"); await settle(); assert(!(await pg.isChecked("#rg-on")));
+  // current spreading and antiguiding: the mode is followed to threshold
+  await act("tpl-gan_440nm_4qw_ridge_fbh2015"); await settle(); await tab("ridge"); assert(await pg.isChecked("#rg-cs") && await pg.isChecked("#rg-ag"));
+  const t2 = Date.now(); await pg.click("#rg-run"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !BUSY.n, null, { timeout: 120000 }); await pg.waitForTimeout(300);
+  console.log("ridge with carriers solved in", Date.now() - t2, "ms");
+  const cur = await pg.evaluate(() => ({ e: RG.error, I: RG.data && RG.data.results.active_model.threshold.I_th_mA, plot: document.querySelector("#plot-rg-gain").style.display }));
+  assert(cur.I > 90 && cur.I < 110 && cur.plot === "", JSON.stringify(cur)); await shot("9-ridge-carriers");
+  await pg.evaluate(() => { document.querySelector("#plot-rg-gain").scrollIntoView(); }); await shot("9-ridge-gain");
+  await pg.evaluate(() => { const b = document.querySelector("#rg-cs"); b.checked = false; b.dispatchEvent(new Event("change")); }); assert(await pg.isDisabled("#rg-csw") && !(await pg.isDisabled("#rg-r")));
+  await act("new-blank"); await settle();
   await pg.setInputFiles("#file-input", f); await settle(); await tab("ridge"); assert(await pg.isChecked("#rg-on")); assert.equal(await pg.inputValue("#rg-al"), "80");
   for (const t of ["layers", "materials", "notes", "about"]) { await tab(t); await shot("7-" + t); }
   await tab("field"); await pg.setViewportSize({ width: 900, height: 800 }); await settle(); await shot("8-narrow");

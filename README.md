@@ -174,13 +174,27 @@ solver without antiguiding. The well thickness is chosen to give the published v
 The authors' 4000 cm⁻¹ is taken to fill their averaged 44.5 nm active region (17100 cm⁻¹ if only the wells absorb). That reading is inferred: with 4000 cm⁻¹
 in the wells alone the absorption is 2 and 31 cm⁻¹.
 
-Threshold current of the same lasers, with a gain curve fitted to the authors' calculation: 51 mA here and 90 to 110 mA measured (deep), 60 and
-220 to 330 mA (shallow). At 20 µm width, where the edges matter little, it is 5.6 kA/cm² here and about 7 measured (read from a plot). Current spreading and
-the lowering of the index by carriers (antiguiding), to which the authors attribute the shallow ridge's threshold, are not calculated here.
+**Current spreading and antiguiding** (options, off in a new design) follow model D of the same work: wells within w_s of the ridge get half the gain, carriers
+lower the wells' index by (λ/4π) R (g + α₀), and the mode is solved again as the gain rises. w_s, R and α₀ are inputs. With the authors' values (R = 10,
+α₀ = 4000 cm⁻¹, w_s = 0.75 µm deep and 1.5 µm shallow) and 17100 cm⁻¹ in the unpumped wells:
 
-Limits: antiguiding is left out, and the wells are pumped evenly inside the ridge, or under its foot when the etch stops above them, and nowhere else. Current spreading,
-heat, and extra scattering at the walls are not calculated, so narrow ridges in particular will need more current than the tool says. Unpumped wells are lossless
-unless an absorption is entered. Facet reflectances left blank are plane-wave values.
+| Case | This tool | Published |
+|---|---|---|
+| Shallow, no spreading, α₀ = 0, R = 4: threshold gain | 2284 cm⁻¹ | about 2250, read from a plot |
+| Same, R = 10: highest modal gain, no threshold | 35 cm⁻¹ | about 40, read from a plot |
+| Deep, no spreading, absorbing wells, R = 10: threshold gain | 2575 cm⁻¹ | 2400 |
+| Deep, all effects: threshold gain | 2114 cm⁻¹ | 2000 |
+| Deep, all effects: threshold current | 101 mA | 96 calculated, 90 to 110 measured |
+| Shallow, all effects: threshold gain | 2640 cm⁻¹ | 5200 (outer absorption 12000 cm⁻¹) |
+| Shallow, all effects: threshold current | 166 mA | 332 calculated, 220 to 330 measured |
+
+Without the two options the currents are 51 and 60 mA. At 20 µm width, where the edges matter little, the density is 5.6 kA/cm² here and about 7 measured (read from a plot).
+The shallow ridge disagrees with the published calculation as well as with the measurement. A separate
+scalar effective-index calculation with the published equations and inputs gives the same modal loss before pumping as this tool (3.3 against 3.8 cm⁻¹; about 11 to 18
+published), so the difference seems to lie in inputs that the publications do not state. Treat shallow narrow ridges with strong antiguiding as uncertain.
+
+Limits: the spreading width is entered, not calculated. Heat and extra scattering at the walls are left out. Unpumped wells are lossless unless an absorption is
+entered. Facet reflectances left blank are plane-wave values.
 
 ## References
 

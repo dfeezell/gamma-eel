@@ -122,7 +122,7 @@ The starter `Structure` holds one stack and a `cavity` dictionary. It would beco
    splitter, amplifier, modulator, grating mirror, ring, photodetector. The user connects them in a schematic; results are spectra, power along the path
    and total loss. Bends need the 2D solver in bent coordinates; splitters need mode propagation along the axis.
    Limits to keep: circuit level, steady state, one wavelength at a time. No mask layout, no 3D field simulation, no time-domain signals.
-8. **Carriers and heat.** Drift-diffusion, leakage, self-heating, and with them the lateral current spreading in a ridge. A different class
+8. **Carriers and heat.** Drift-diffusion, leakage, self-heating, and with them a calculated lateral current spreading (the ridge has it as an entered width). A different class
    of physics; decide later. Until then the lateral gain profile is set by the user (uniform under the stripe).
 
 ## Reuse from the GAMMA-VCSEL interface

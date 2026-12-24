@@ -54,6 +54,7 @@ class Mode2D:
     weight: np.ndarray       # per cell and direction (x, z, y): d(n_eff^2)/d(eps)
     energy: np.ndarray       # per cell and direction: integral of |E|^2, cells of the absorbing layer set to 0
     power: float             # power through the cross-section, same units
+    eps: np.ndarray = None   # (cells, 3) if it differs from the cross-section's
 
 
 class CrossSection:
@@ -252,11 +253,12 @@ class CrossSection:
         self._Jit = np.array([[zr, -zq], [-xr, xq]]) / det               # inverse transpose of the Jacobian
         return det * w
 
-    def solve(self, target, count=6, tol=1e-6):
+    def solve(self, target, count=6, tol=1e-6, keep=False):
         """The `count` modes with n_eff nearest to `target`: Arnoldi iteration with the inverse of A - target^2 B.
-        The matrices are symmetric, so the error of n_eff is of the order of tol squared."""
+        The matrices are symmetric, so the error of n_eff is of the order of tol squared. keep: hold on to the factors."""
         s = complex(target) ** 2
         f = self._factor(s)
+        self._last = (s, f) if keep else None                     # for Follow
         op = lambda u: self._solve(f, self._apply(self._B, u))
         v = op(op(np.random.default_rng(1).standard_normal(self.ndof) * ~self.fixed + 0j))
         most = min(120, self.ndof - 1)
@@ -279,23 +281,25 @@ class CrossSection:
             raise ValueError("The two-dimensional mode solver did not converge.")
         return [self._mode(s + 1 / mu[i], y[:, i] @ Q[:m]) for i in top]
 
-    def _mode(self, lam, v):
+    def _mode(self, lam, v, eps=None):
         ne = np.sqrt(lam)
         ne = ne if ne.real > 0 else -ne
         L = v[self.dof]
         t, y = L[:, :self._nt], L[:, self._nt:]
         quad = lambda a, M, b: np.einsum("ef,efg,eg->e", a, M, b, optimize=True)
         norm = v @ self._apply(self._B, v)
+        if eps is not None:                                       # B holds -eps_y
+            norm = norm - np.sum((eps[:, 2] - self.eps[:, 2]) * quad(y, self._My, y))
         weight = np.stack([quad(t, self._Mx, t), quad(t, self._Mz, t), lam * quad(y, self._My, y)], 1) / norm
         ok = self.physical
         en = np.stack([quad(t.conj(), self._Mx, t).real, quad(t.conj(), self._Mz, t).real,
                        abs(ne) ** 2 * quad(y.conj(), self._My, y).real], 1) / abs(ne) ** 2 * ok[:, None]
         pw = float(np.sum(((quad(t.conj(), self._Mx + self._Mz, t) + quad(t, self._C, y.conj())) * ok / ne).real))
-        return Mode2D(complex(ne), v, weight, en, pw)
+        return Mode2D(complex(ne), v, weight, en, pw, eps)
 
     def absorbed(self, m):
         """Share of the modal loss (Im part of 2 n_eff, times k0 = loss per nm) from each cell, by Poynting's theorem."""
-        return np.sum(self.eps.imag * m.energy, axis=1) / m.power
+        return np.sum((self.eps if m.eps is None else m.eps).imag * m.energy, axis=1) / m.power
 
     def sample(self, m, xs, zs):
         """E on a rectangular grid of points (nm): array (3, len(zs), len(xs)), components x, z, y. Rows of the mesh must be
@@ -322,3 +326,111 @@ class CrossSection:
             Ex = a / xq
             out[:, i] = Ex / m.n_eff, (b - xr * Ex) / zr / m.n_eff, y
         return out
+
+
+class Follow:
+    """One mode of a solved cross-section, followed while the permittivity of a few regions changes.
+
+    regions: lists of cell numbers; the change of eps in region r is d[r], the same in all directions. The changed mode is
+    sought in a small space of vectors, which grows by one correction, (A - s B)^-1 times the residual, until the residual is
+    small (Davidson's method, E. R. Davidson, J. Comput. Phys. 17, 87 (1975)). The factors of the last solve(keep=True) are used
+    again, so a step costs far less than a new solution and has the same accuracy."""
+
+    def __init__(self, cs, mode, regions):
+        self.cs, self.regions = cs, [np.asarray(r, int) for r in regions]
+        self.s, self._f = cs._last
+        self.lam, self.d = mode.n_eff ** 2, np.zeros(len(regions), complex)
+        nt = cs._nt
+        self._part = []                                            # per region: its unknowns, and the parts of A and -B that d scales
+        for r in self.regions:
+            u, k = np.unique(cs.dof[r], return_inverse=True)
+            k = k.reshape(len(r), -1)
+            self._part.append((u, ~cs.fixed[u], [(cs._Mx[r] + cs._Mz[r], k[:, :nt]), (cs._My[r], k[:, nt:])]))
+        self._t = np.zeros((3, 70, cs.ndof), complex)                        # v, A v and B v for each vector v of the space
+        self._p = [np.zeros((2, 70, len(u)), complex) for u, _, _ in self._part]
+        self._m = np.zeros((2 + 2 * len(regions), 0, 0), complex)            # the matrices between the vectors
+        self._recent = []
+        self.y = self._grow(mode.v) * np.linalg.norm(mode.v)
+
+    def _grow(self, v):
+        """Add v to the space. Returns the coefficients of the unit vector that was added."""
+        cs, m = self.cs, self._m.shape[1]
+        V = self._t[0, :m]
+        for _ in range(2):
+            v = v - (V @ v.conj()).conj() @ V
+        v = v / np.linalg.norm(v)
+        self._t[:, m] = v, cs._apply(cs._A, v), cs._apply(cs._B, v)
+        rows = [self._t[k, :m + 1] @ v for k in (1, 2)]
+        for p, (u, free, terms) in zip(self._p, self._part):
+            for q, (M, k) in zip(p, terms):
+                L = np.einsum("efg,eg->ef", M, v[u][k], optimize=True).ravel()
+                q[m] = (np.bincount(k.ravel(), L.real, len(u)) + 1j * np.bincount(k.ravel(), L.imag, len(u))) * free
+                rows.append(q[:m + 1] @ v[u])
+        M = np.zeros((len(self._m), m + 1, m + 1), complex)
+        M[:, :m, :m] = self._m
+        M[:, m] = M[:, :, m] = np.array(rows)                                # the matrices are symmetric: no conjugate
+        self._m = M
+        return np.eye(m + 1)[m] + 0j
+
+    def _compact(self):
+        """Keep only the last few solutions."""
+        n = self._m.shape[1]
+        Y = np.zeros((len(self._recent) + 1, n), complex)
+        for a, y in zip(Y, [self.y] + self._recent[::-1]):
+            a[:len(y)] = y
+        U, S, _ = np.linalg.svd(Y.T, full_matrices=False)
+        U = U[:, S > 1e-6 * S[0]].T
+        for x in [self._t] + self._p:
+            for q in x:
+                q[:len(U)] = U @ q[:n]
+        self._m = U @ self._m @ U.T
+        self.y, self._recent = U.conj() @ Y[0], []
+
+    def to(self, d, tol=1e-4, most=16):
+        """Move to the changes d (one per region). Returns n_eff, or None (and stays) when the mode changes too much to be
+        recognized: try a smaller step. tol: error of the field; that of n_eff goes as its square."""
+        d = np.asarray(d, complex)
+        if self._m.shape[1] > 50:
+            self._compact()
+        ka, kb = np.zeros(len(self._m), complex), np.zeros(len(self._m), complex)
+        ka[0], kb[1], ka[2::2], kb[3::2] = 1, 1, d, -d
+        for _ in range(most):
+            A, B = np.tensordot(ka, self._m, 1), np.tensordot(kb, self._m, 1)
+            lam, Y = np.linalg.eig(np.linalg.solve(B, A))
+            like = np.abs(self.y.conj() @ Y[:len(self.y)]) / np.linalg.norm(Y, axis=0)
+            i = int(np.argmax(like))
+            if like[i] < 0.9 * np.linalg.norm(self.y):
+                return None
+            y = Y[:, i] / np.linalg.norm(Y[:, i])
+            res = y @ (self._t[1, :len(y)] - lam[i] * self._t[2, :len(y)])
+            for x, (P, Q), (u, _, _) in zip(d, self._p, self._part):
+                res[u] += x * (y @ (P[:len(y)] + lam[i] * Q[:len(y)]))
+            step = self.cs._solve(self._f, res)
+            if np.linalg.norm(step) < tol:                         # about the error of the vector
+                break
+            self._grow(step)
+        else:
+            return None
+        self.y, self.lam, self.d = y, lam[i], d
+        self._recent = (self._recent + [y])[-8:]
+        return self.n_eff
+
+    @property
+    def n_eff(self):
+        return complex(np.sqrt(self.lam))
+
+    def state(self):
+        return self.y @ self._t[0, :len(self.y)], self.lam, self.d
+
+    def back(self, state):
+        v, self.lam, self.d = state
+        V = self._t[0]
+        if np.linalg.norm(v - (V[:self._m.shape[1]] @ v.conj()).conj() @ V[:self._m.shape[1]]) > 1e-9 * np.linalg.norm(v):
+            self._grow(v)
+        self.y = (V[:self._m.shape[1]] @ v.conj()).conj()
+
+    def mode(self):
+        eps = self.cs.eps.copy()
+        for x, r in zip(self.d, self.regions):
+            eps[r] += x
+        return self.cs._mode(self.lam, self.state()[0], eps)

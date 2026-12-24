@@ -7,13 +7,26 @@ uniform thickness follow. In the opening they start on the semiconductor, and th
 
     enabled, width_um, width_at ("top" | "floor"), etch_nm, angle_left_deg, angle_right_deg (None = same as left),
     insulator {material, x, y, thickness_nm}, opening_um, metals [{material, thickness_nm}] from the semiconductor outward,
-    outside (material), unpumped_alpha_cm, cladding_nm
+    outside (material), unpumped_alpha_cm, cladding_nm,
+    spreading, spread_um, spread_gain, antiguiding, antiguiding_factor, alpha0_cm
 
 Some designs have a semi-infinite semiconductor on top. A ridge needs a surface, so that medium becomes a layer cladding_nm
 thick. The etch depth is measured from the surface; None = 85% of the way to the first well.
 
-The pumped wells are those inside the ridge, or under its foot when the etch stops above them: current spreading is not
-calculated. Wells beyond the foot get neither gain nor loss, unless unpumped_alpha_cm gives them an absorption.
+The pumped wells are those inside the ridge, or under its foot when the etch stops above them. Wells beyond the foot get
+neither gain nor loss, unless unpumped_alpha_cm gives them an absorption.
+
+Two options, both off by default, follow model D of Redaelli et al. [1]:
+  spreading    wells within spread_um of the foot, on each side, get enough current for spread_gain (1/2 in [1]) times the
+               material gain under the ridge. Their gain and their current both count.
+  antiguiding  carriers lower the index of the wells: dn = -(lam/4 pi) R (g + alpha0), with R = antiguiding_factor (the
+               linewidth enhancement factor) and alpha0_cm the wells' absorption without carriers. Beyond the current dn = 0.
+               Blank alpha0_cm: from the gain curve, g0 Ntr/(Ntr + Ns), its slope at transparency times Ntr.
+With either, the mode is solved again as the gain rises, until the modal gain equals the losses. A mode may never get there.
+
+[1] L. Redaelli, H. Wenzel, J. Piprek, T. Weig, S. Einfeldt, M. Martens, G. Luekens, U. T. Schwarz, M. Kneissl, "Index-antiguiding
+    in narrow-ridge GaN-based laser diodes investigated by measurements of the current-dependent gain and index spectra and by
+    self-consistent simulation," IEEE J. Quantum Electron. (2015), doi 10.1109/JQE.2015.2444662, arXiv:1603.02528.
 """
 from __future__ import annotations
 
@@ -27,7 +40,8 @@ from .structure import Layer, Structure
 
 DEFAULTS = {"enabled": True, "width_um": 3.0, "width_at": "top", "etch_nm": None, "angle_left_deg": 90.0, "angle_right_deg": None,
             "insulator": {"material": "SiO2", "thickness_nm": 200.0}, "opening_um": None,
-            "metals": [{"material": "Ti", "thickness_nm": 20.0}, {"material": "Au", "thickness_nm": 300.0}], "outside": "Air", "unpumped_alpha_cm": 0.0, "cladding_nm": 1500.0}
+            "metals": [{"material": "Ti", "thickness_nm": 20.0}, {"material": "Au", "thickness_nm": 300.0}], "outside": "Air", "unpumped_alpha_cm": 0.0, "cladding_nm": 1500.0,
+            "spreading": False, "spread_um": 1.0, "spread_gain": 0.5, "antiguiding": False, "antiguiding_factor": 4.0, "alpha0_cm": None}
 
 
 def _num(v, name, lo=None, hi=None, strict=False):
@@ -88,6 +102,21 @@ class Ridge:
         o = self.w_top if o in (None, "") else 1000 * _num(o, "The contact opening", 0)
         self.opening = min(o, self.w_top) if self.t_ins else 0.0
         self.symmetric = aL == aR
+        self.spread = 1000 * _num(r["spread_um"], "The spreading width", 0, 100) if r["spreading"] else 0.0
+        self.spread_gain = _num(r["spread_gain"], "The gain beside the ridge", 0, 1) if self.spread else 0.0
+        self.R = _num(r["antiguiding_factor"], "The antiguiding factor", 0, 50) if r["antiguiding"] else 0.0
+        self.alpha0 = self._alpha0() if self.R else 0.0
+
+    def _alpha0(self):
+        a, ar = self.r["alpha0_cm"], self.s.active_region or {}
+        if a not in (None, ""):
+            return _num(a, "The wells' absorption without carriers", 0, 1e5)
+        N = _gain.curve(ar["curve"]).get("N") if ar.get("curve") else None
+        if not N:
+            raise ValueError("Antiguiding needs the wells' absorption without carriers. This gain curve gives no carrier density to estimate it from, so please enter it.")
+        a = N[2] * N[0] / (N[0] + N[1])
+        self.notes.append(f"Antiguiding uses {a:.3g} cm^-1 for the wells' absorption without carriers, estimated from the gain curve.")
+        return a
 
     # ---- walls: x of the surface (film = 0) or of a film face at height z
     def wall(self, side, z, c=0.0):
@@ -185,6 +214,7 @@ class Ridge:
         """Node coordinates, what fills each cell, and each cell's lateral zone. n_mode: roughly the mode's index; q_side: see
         sideways. They set how strongly the absorbing layers must act: a wave leaving at a grazing angle needs more."""
         side_pad = min(max(3.5 / (2 * np.pi * q_side), 3.0), 14.0)                   # wavelengths, about 3.5 decay lengths
+        side_pad = max(side_pad, self.spread / self.lam + 1)
         lam, K = self.lam, len(self.films)
         semi, film = self.indices(lam)
         n_max = float(max(semi.real))
@@ -219,13 +249,21 @@ class Ridge:
         filmcols = [(k + 1, _metal(self.c[k], self.c[k + 1], lam, h) if self._skin(k + 1, film) else
                      np.linspace(self.c[k], self.c[k + 1], 1 + max(1, math.ceil((self.c[k + 1] - self.c[k]) / h)))[1:]) for k in range(K)]
 
+        def offsets(side):                                                         # of the lines from the wall, and their zones
+            p = [(c / self.sin[side], k) for k, cc in filmcols for c in cc]
+            last = p[-1][0] if p else 0.0
+            p += [(last + f, K + 1) for f in far]
+            if self.spread and min(abs(a - self.spread) for a, _ in p) > 1:         # one line ends the current spreading
+                i = next(i for i, (a, _) in enumerate(p) if a > self.spread)
+                p.insert(i, (self.spread, p[i][1]))
+            return p
+        beside = [offsets(0), offsets(1)]
+        if len(beside[0]) != len(beside[1]):
+            raise ValueError("The two walls are too different for this spreading width. Change it slightly.")
+
         def side_lines(side, zz):
-            sg = -1 if side == 0 else 1
-            x0 = self.wall(side, zz)
-            out = [x0 + sg * c / self.sin[side] for _, cc in filmcols for c in cc]
-            last = out[-1] if out else x0
-            return out + [last + sg * f for f in far]
-        lat = [k for k, cc in filmcols for _ in cc] + [K + 1] * len(far)
+            return [self.wall(side, zz) + (-a if side == 0 else a) for a, _ in beside[side]]
+        latL, lat = ([k for _, k in p] for p in beside)
         X = []
         for zz in z:
             xl, xr = self.wall(0, zz), self.wall(1, zz)
@@ -238,7 +276,7 @@ class Ridge:
             X.append(row)
         X = np.array(X, complex)
         ni = len(inner) - 1
-        lat = np.array([0] * ni + lat if self.symmetric else lat[::-1] + [0] * (2 * ni) + lat)
+        lat = np.array([0] * ni + lat if self.symmetric else latL[::-1] + [0] * (2 * ni) + lat)
         Z = np.repeat(z[:, None], X.shape[1], 1).astype(complex)
         # what fills each cell: material number and whether its wells are pumped
         zc = 0.5 * (z[1:] + z[:-1])
@@ -352,7 +390,10 @@ def analyze(s: Structure, count=None, refine=1.0, grid=(181, 161), every=False):
     X, Z, code, lat = g.mesh(n_ridge, q_side, refine)
     wells = (code >= 0) & act[np.maximum(code, 0)]
     foot = np.where(np.add.outer(np.zeros(len(code)), lat) == 0, True, False)
-    pumped, idle = wells & foot, wells & ~foot
+    xm = 0.25 * (X[1:, 1:] + X[1:, :-1] + X[:-1, 1:] + X[:-1, :-1]).real
+    near = np.maximum(xm - g.wall(1, -g.etch), g.wall(0, -g.etch) - xm) < g.spread
+    pumped, spread, idle = wells & foot, wells & ~foot & near, wells & ~foot & ~near
+    carriers = bool(g.spread or g.R)                                      # follow the mode to threshold
     ua = float(r.get("unpumped_alpha_cm") or 0.0) * 1e-7 * lam / (4 * np.pi)
     e = _eps(code, semi, film, idle, ua)
     eps = np.repeat(e[:, :, None], 3, 2)
@@ -369,7 +410,7 @@ def analyze(s: Structure, count=None, refine=1.0, grid=(181, 161), every=False):
     for many in ([count] if count else [min(3 + int(g.w_top / 4000), 7), 20]):
         rows = []
         for cs, wall in solvers:
-            for m in cs.solve(n_ridge + 1e-5, many):
+            for m in cs.solve(n_ridge + 1e-5, many, keep=carriers):
                 q = m.weight.sum(1)
                 gam = float(np.real(np.sum(q[pumped.ravel()] * n_well[pumped.ravel()]) / m.n_eff))     # modal gain per material gain
                 rows.append({"cs": cs, "wall": wall, "m": m, "gamma": gam, "te": float(m.energy[:, 0].sum() / m.energy.sum()),
@@ -397,6 +438,13 @@ def analyze(s: Structure, count=None, refine=1.0, grid=(181, 161), every=False):
         if modes[i]["order"] > modes[i - 1]["order"] + 2:
             del modes[i:]
             break
+    if carriers:
+        R0 = ((modes[0]["m"].n_eff.real - 1) / (modes[0]["m"].n_eff.real + 1)) ** 2
+        R1, R2 = (R0 if c.get(x) in (None, "") else float(c[x]) for x in ("R1", "R2"))
+        L = _num(c.get("length_um") or 500.0, "The cavity length", 0, strict=True)
+        need = fabry_perot.cavity(float(c.get("alpha_extra_cm") or 0), 1.0, L, R1, R2, 1.0)["modal_gain_th"]
+        for a in modes:
+            _to_threshold(g, a, e, pumped.ravel(), spread.ravel(), need)
     out = lambda a: _result(g, a, modes, code, semi, film, e, pumped, idle, n1, grid, c, pol)
     want = int(c.get("lateral_mode") or 0)
     pick = next((a for a in modes if a["order"] == want), None)
@@ -409,11 +457,87 @@ def analyze(s: Structure, count=None, refine=1.0, grid=(181, 161), every=False):
     return out(pick)
 
 
+def _to_threshold(g, a, e, pumped, spread, need):
+    """Raise the gain of the wells, with the index change that carriers bring, until the mode's net gain is `need` (cm^-1).
+    Replaces a["m"] by the mode there, and adds g_th (None if the net gain never gets that high) and the curve."""
+    from .fem2d import Follow
+    cs, e = a["cs"], e.ravel()
+    c = g.lam * 1e-7 / (4 * np.pi)
+    n0 = np.sqrt(e)
+    parts = [(f, x, np.flatnonzero(mask & (n0 == x))) for f, mask in ((1.0, pumped), (g.spread_gain, spread)) for x in np.unique(n0[mask])]
+    fol = Follow(cs, a["m"], [p[2] for p in parts])
+
+    def change(gm, on=1.0):
+        dn = [-c * (g.R * (f * gm + on * g.alpha0) + 1j * f * gm) for f, _, _ in parts]
+        return np.array([(x + v) ** 2 - x ** 2 for (_, x, _), v in zip(parts, dn)])
+
+    def go(goal):
+        """Along a straight line to the changes `goal`, in as many steps as it takes. Net gain there, or None."""
+        start, t, dt = fol.d, 0.0, 1.0
+        while t < 1 - 1e-9:
+            ne = fol.to(start + min(t + dt, 1.0) * (goal - start))
+            if ne is None:
+                dt /= 2
+                if dt < 0.03:
+                    return None
+            else:
+                t += dt
+        return -4 * np.pi / g.lam * 1e7 * fol.n_eff.imag
+
+    net = go(change(0.0))
+    curve, best = [], None
+    if net is not None:
+        curve = [(0.0, net)]
+        g0 = max((need + max(a["loss_cm"], 0)) / a["gamma"], 1.0)
+        step, x = g0 / 4, 0.0
+        best = (net, fol.state())
+        while len(curve) < 40:
+            net = go(change(x + step))
+            if net is None:
+                break
+            x += step
+            curve.append((x, net))
+            if net >= need:                                              # between the last two points: false position
+                lo, hi = curve[-2], curve[-1]
+                for _ in range(12):
+                    x = lo[0] + (hi[0] - lo[0]) * (need - lo[1]) / (hi[1] - lo[1])
+                    net = go(change(x))
+                    if net is None or abs(net - need) < 1e-4 * need:
+                        break
+                    lo, hi = ((x, net), hi) if net < need else (lo, (x, net))
+                curve = sorted(curve + [(x, net)])
+                best = (net, None)
+                break
+            if net > best[0]:
+                best = (net, fol.state())
+            elif len(curve) > 6 and curve[-1][1] < curve[-2][1] < curve[-3][1]:
+                break                                                    # past its highest value
+            if len(curve) > 6:
+                step *= 1.25
+    found = bool(best and best[1] is None and net is not None)
+    if best and not found and best[1] is not None:
+        fol.back(best[1])
+    a["curve"], a["need"] = curve, need
+    if not curve:                                                        # lost before any gain: keep the mode without carriers
+        a.update(g_th=None, best=None)
+        return
+    gm = x if found else next(p[0] for p in curve if p[1] == best[0])
+    m = fol.mode()
+    k0 = 2 * np.pi / g.lam
+    base = np.sum(cs.eps.imag * m.energy, 1) / m.power * k0 * 1e7        # absorption without the gain
+    diff = cs.absorbed(m) * k0 * 1e7 - base                              # minus the gain of each cell
+    total = 2 * k0 * m.n_eff.imag * 1e7
+    a.update(m=m, base=base, loss_cm=total - float(diff.sum()), g_th=gm if found else None, best=None if found else best[0])
+    if gm:
+        a["gamma"], a["gamma_side"] = float(-diff.sum() / gm), float(-diff[spread].sum() / gm)
+
+
 def _result(g, a, modes, code, semi, film, e, pumped, idle, n1, grid, c, pol):
     s, lam, cs, m = g.s, g.lam, a["cs"], a["m"]
     k0 = 2 * np.pi / lam
     total = a["loss_cm"]
-    cells = cs.absorbed(m) * k0 * 1e7                                      # cm^-1 from each cell
+    lost = lambda b: b["base"] if "base" in b else b["cs"].absorbed(b["m"]) * k0 * 1e7       # cm^-1 from each cell
+    cells = lost(a)
     cc = code.ravel()
     en = m.energy.sum(1) / m.energy.sum()
     rows = []
@@ -445,11 +569,20 @@ def _result(g, a, modes, code, semi, film, e, pumped, idle, n1, grid, c, pol):
                overlap_pumped=float(en[pumped.ravel()].sum()), overlap_idle=float(en[idle.ravel()].sum()), te_fraction=a["te"],
                slab_n_eff=n1.n_eff.real, unknowns=int(cs.ndof),
                modes=[{"order": b["order"], "n_eff": b["m"].n_eff.real, "loss_cm": b["loss_cm"], "gamma": b["gamma"],
-                       "leakage_cm": b["loss_cm"] - float(b["cs"].absorbed(b["m"]).sum()) * k0 * 1e7} for b in modes])
-    for b in res["modes"]:
-        b["g_th"] = (b["loss_cm"] + extra + res["alpha_m"]) / b["gamma"]
+                       "leakage_cm": b["loss_cm"] - float(lost(b).sum())} for b in modes])
+    for b, src in zip(res["modes"], modes):
+        b["g_th"] = src["g_th"] if "curve" in src else (b["loss_cm"] + extra + res["alpha_m"]) / b["gamma"]
+    if "curve" in a:
+        res.update(gain_curve=[list(p) for p in a["curve"]], modal_gain_needed=a["need"], gamma_side=a.get("gamma_side", 0.0), alpha0=g.alpha0,
+                   index_change=-lam * 1e-7 / (4 * np.pi) * g.R * ((a["g_th"] or 0) + g.alpha0))
+        if g.spread and g.etch < -min(g.iface[j] for j, f in enumerate(g.flat) if f.layer.is_active):
+            res["side"] = [2 * g.spread / 1000, g.spread_gain]
+        if a["g_th"] is None:
+            for q in ("g_th", "eta_d", "slope_1_W_per_A", "slope_2_W_per_A", "tau_p_ps"):
+                res[q] = None
+            res["no_threshold"] = True
     res["warnings"] = g.notes + _warnings(g, res)
-    if (s.active_region or {}).get("curve") and s.active_region.get("enabled", True):
+    if (s.active_region or {}).get("curve") and res["g_th"] is not None and s.active_region.get("enabled", True):
         try:
             res["active_model"] = _gain.report(s, res)
         except (ValueError, OverflowError) as err:
@@ -477,8 +610,14 @@ def _warnings(g, r):
     if r["overlap_idle"] > 0.02 * r["overlap_pumped"] and not float(g.r.get("unpumped_alpha_cm") or 0):
         out.append(f"{100 * r['overlap_idle'] / (r['overlap_idle'] + r['overlap_pumped']):.2g}% of the light in the wells is beyond the ridge's foot, where "
                    "the wells are not pumped. They are taken as lossless; enter their absorption to include it.")
-    a0 = min(r["modes"], key=lambda b: b["g_th"])
-    if a0["order"] != r["lateral_mode"]:
+    if r.get("no_threshold"):
+        top = max((p[1] for p in r["gain_curve"]), default=None)
+        out.append("This mode does not reach threshold. " + ("The carriers push it out of the ridge before there is any gain." if top is None else
+                   f"Its net gain peaks at {top:.3g} cm^-1 and it needs {r['modal_gain_needed']:.3g} cm^-1, because the light moves away from the pumped wells or into absorbing ones."))
+    if g.spread and "side" not in r:
+        out.append("The wells are etched away beside the ridge, so there is no current spreading.")
+    a0 = min(r["modes"], key=lambda b: b["g_th"] or math.inf)
+    if a0["order"] != r["lateral_mode"] and a0["g_th"]:
         out.append(f"Lateral mode {a0['order']} has a lower threshold gain than the mode shown, so it would lase first.")
     if g.symmetric is False and r["te_fraction"] < 0.9 and r["te_fraction"] > 0.1:
         out.append("The mode is a mixture of TE and TM, because the walls differ.")

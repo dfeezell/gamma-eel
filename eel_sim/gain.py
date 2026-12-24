@@ -196,13 +196,15 @@ def g_of_x(fit, X):
 
 
 def threshold(g_th, n_wells, well_nm, cv, eta_i=0.8, width_um=None, length_um=None, area_um2=None,
-              route="J", abc=None, polarization="TE"):
+              route="J", abc=None, polarization="TE", side=None):
     """Threshold carrier density, current density and current for n_wells identical wells needing g_th each.
 
     route "J": J_th = Nw * J_w(g_th) from the current fit.
     route "N": N_th from the carrier fit, J_th = q Nw d (A N + B N^2 + C N^3) with abc = (A, B, C) in
                s^-1, cm^3/s, cm^6/s.
-    J is Coldren's eta_i I / A (current reaching the wells); I_th = J_th A / eta_i."""
+    J is Coldren's eta_i I / A (current reaching the wells); I_th = J_th A / eta_i.
+    side = (width_um, share): wells beside the stripe, width_um in all, that get enough current for share * g_th. Their
+    current is added to I_th, and J_th_terminal = I_th / A then includes it; J_th and J_w stay those under the stripe."""
     if not (0 < eta_i <= 1):
         raise ValueError("The injection efficiency η_i must be between 0 and 1.")
     out = {"label": cv["label"], "ref": cv["ref"], "route": route, "eta_i": eta_i, "n_wells": int(n_wells),
@@ -254,6 +256,12 @@ def threshold(g_th, n_wells, well_nm, cv, eta_i=0.8, width_um=None, length_um=No
         out["I_tr_mA"] = out["J_tr"] * area_um2 * 1e-8 * 1e3 / eta_i
         out["I_th_mA"] = out["J_th"] * area_um2 * 1e-8 * 1e3 / eta_i
         out["V_active_cm3"] = n_wells * well_nm * 1e-7 * area_um2 * 1e-8
+        if side and side[0] and width_um:
+            Js = n_wells * well_current_function(cv, route, well_nm, out.get("abc") or (0, 0, 0))(side[1] * g_th)
+            out["J_side"] = Js
+            out["I_side_mA"] = Js * area_um2 * side[0] / width_um * 1e-8 * 1e3 / eta_i
+            out["I_th_mA"] += out["I_side_mA"]
+            out["J_th_terminal"] = out["I_th_mA"] * 1e-3 / (area_um2 * 1e-8)
     return out
 
 
@@ -440,7 +448,7 @@ def report(structure, res):
     abc = tuple(float(v or 0) for v in (ar.get("abc") or (0, 0, 0)))
     S, spec = spectral_factor(ar.get("spectrum"), res["wavelength"], structure.temperature)
     th = threshold(res["g_th"] / S, len(d), well, curve(ar["curve"]), eta_i=res["eta_i"], width_um=res["width_um"],
-                   length_um=res["length_um"], route=ar.get("route", "J"), abc=abc, polarization=res["polarization"])
+                   length_um=res["length_um"], route=ar.get("route", "J"), abc=abc, polarization=res["polarization"], side=res.get("side"))
     th.update(g_th=res["g_th"], g_peak=res["g_th"] / S, spectrum=spec)
     if "a" in th:
         th["a_peak"] = th["a"]
