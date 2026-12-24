@@ -360,11 +360,13 @@ Each burst and each gap between bursts is solved exactly (`dbr.py`), without an 
 | Four-section laser: threshold modal gain × length, efficiency, mode spacing, threshold | within 1%, 0.36, 0.41 nm, 33.4 mA | Coldren Example 8.3: 0.37, 0.4 nm, 33.6 mA |
 | Verrinder 2021, 1033 nm GaAs: heights of eight reflection peaks | within 0.05 | their calculated Fig. 1(c) |
 | Same, laser wavelengths as the front mirror is tuned | 1032.8, 1037.6, 1042.6, 1047.6, 1052.7 nm | 1032.6, 1037.6, 1042.6, 1047.6, 1052.6 nm, measured |
-| UCSB InP laser: threshold | 10 mA | 35 to 38 mA, measured on similar lasers |
+| UCSB InP laser: threshold, gain curve from 3 µm wide amplifiers | 37 mA | 35 to 39 mA, measured on similar lasers |
+| Same, gain curve from 50 µm wide lasers | 10 mA | same |
 | Same, widest tuning range | 45 nm | 28 to more than 40 nm, measured on similar lasers |
 
 For the Verrinder laser the group index (3.65) comes from the paper's own calculated spectrum and the passive loss (2 cm⁻¹) is chosen to match its peaks, so the measured wavelengths test the Vernier tuning, not the index model.
-The threshold of the InP laser is not reproduced. Current beside its 3 µm ridge is not included; the cause has not been shown.
+A 3 µm ridge of this InP platform needs about 3.5 times the current density of a 50 µm wide laser for the same gain. Changing the mirrors, losses and injection efficiency within reason gives 18 mA at most, so the gap lies in the narrow gain section.
+Spreading current and diffusing carriers are likely reasons, but the papers do not separate them. A curve from wide lasers can therefore predict a narrow ridge badly.
 
 ## References
 
