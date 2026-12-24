@@ -1,5 +1,5 @@
 """The saved design file (.eel.json, format "gamma-eel", version 2; 3 with a ridge; 4 with absorption by the wells' carriers;
-5 with heat flow; 6 with a DFB grating; 7 with DBR sections).
+5 with heat flow; 6 with a DFB grating; 7 with DBR sections; 8 with sampled gratings).
 
     cross_sections: [{name, substrate, regions: [{name, width_um, top, stack}], ridge}]     regions from left to right
                     ridge (version 3): etch, wall, insulator and metal settings, see ridge.py; its "heat": heat.py
@@ -9,8 +9,8 @@
     active_region:  gain curve settings (gain.report)
 
 A Fabry-Perot laser is one region in one section, and so is a DFB laser, whose grating (grating.py) fills that section. The passive
-sections and gratings of a DBR laser are still settings next to the gain section (dbr.py). A ridge is that region, etched. An
-SGDBR will have several sections. Such files are refused, not misread, and older programs refuse version 3.
+sections and gratings of a DBR or SGDBR laser are settings next to the gain section (dbr.py). A ridge is that region, etched. Files with
+several regions or sections are refused, not misread, and older programs refuse newer versions.
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def to_file(d):
     if (c.get("grating") or {}).get("enabled"):
         out["version"] = 6
     if (c.get("dbr") or {}).get("enabled"):
-        out["version"] = 7
+        out["version"] = 8 if "sampled" in (c["dbr"].get("front"), c["dbr"].get("rear")) else 7
     return out
 
 
@@ -52,8 +52,8 @@ def from_file(f):
         return {k: v for k, v in f.items() if k not in ("format", "version")}
     if f.get("format") != "gamma-eel":
         raise ValueError("This is not a GAMMA-EEL design file.")
-    if int(f.get("version", 0)) not in (2, 3, 4, 5, 6, 7):
-        raise ValueError(f"This file is version {f.get('version')}; this program reads versions 2 to 7. Update the program to open it.")
+    if int(f.get("version", 0)) not in (2, 3, 4, 5, 6, 7, 8):
+        raise ValueError(f"This file is version {f.get('version')}; this program reads versions 2 to 8. Update the program to open it.")
     xs, secs = f.get("cross_sections") or [], f.get("sections") or []
     if len(xs) != 1 or len(secs) != 1 or len(xs[0].get("regions") or []) != 1 or secs[0].get("role") != "gain":
         raise ValueError("This design has several lateral regions or sections along the axis. This version solves one stack in one gain section.")

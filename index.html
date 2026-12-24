@@ -41,6 +41,7 @@
         <button data-act="tpl-gan_440nm_4qw_ridge_fbh2015">440 nm InGaN/GaN, 4 wells, narrow 2D ridge (FBH 2015)</button>
         <button data-act="tpl-gan_450nm_1qw_a_unipress2012">450 nm InGaN/GaN, 1 well, diode A (Unipress 2012)</button>
         <button data-act="tpl-gan_450nm_1qw_b_unipress2012">450 nm InGaN/GaN, 1 well, diode B (Unipress 2012)</button>
+        <button data-act="tpl-inp_1550nm_sgdbr_ucsb">1.55 µm InGaAsP/InP widely tunable SGDBR laser (UCSB)</button>
         <button data-act="tpl-inp_1310nm_dbr_etri2019">1.31 µm InGaAsP/InP tunable DBR laser, buried (ETRI 2019)</button>
         <div class="menu-sep">Files</div>
         <button data-act="open">Open design (.eel.json)…</button>
@@ -292,11 +293,13 @@
     <div class="tab" id="tab-dbr">
       <div class="plot-opts">
         <label><input type="checkbox" id="db-on"> <b>DBR laser</b></label>
-        <label title="At facet 1, left of the gain section">End 1 <select id="db-front"><option value="facet">facet</option><option value="grating">grating</option></select></label>
+        <label title="At facet 1, left of the gain section">End 1 <select id="db-front"><option value="facet">facet</option><option value="grating">grating</option><option value="sampled">sampled grating</option></select></label>
+        <span id="db-sf-l" class="db-samp"><label title="Number of short grating pieces in the mirror at end 1"><input type="number" id="db-nfs" step="1" style="width:44px"> bursts</label> <label title="Length of each burst">of <input type="number" id="db-bf" step="any" style="width:50px"> µm</label> <label title="Sampling period: from the start of one burst to the start of the next. It sets the spacing of the reflection peaks">every <input type="number" id="db-zf" step="any" style="width:58px"> µm</label></span>
         <label id="db-lf-l">length <input type="number" id="db-lf" step="any" style="width:58px"> µm</label>
         <span class="hint">Gain section <b id="db-la"></b> µm</span>
         <label title="Passive section between the gain section and the grating at end 2. 0 = none">Phase section <input type="number" id="db-lp" step="any" style="width:58px"> µm</label>
-        <label title="At facet 2, right of the phase section">End 2 <select id="db-rear"><option value="grating">grating</option><option value="facet">facet</option></select></label>
+        <label title="At facet 2, right of the phase section">End 2 <select id="db-rear"><option value="grating">grating</option><option value="sampled">sampled grating</option><option value="facet">facet</option></select></label>
+        <span id="db-sr-l" class="db-samp"><label title="Number of short grating pieces in the mirror at end 2"><input type="number" id="db-nrs" step="1" style="width:44px"> bursts</label> <label title="Length of each burst">of <input type="number" id="db-br" step="any" style="width:50px"> µm</label> <label title="Sampling period: from the start of one burst to the start of the next. It sets the spacing of the reflection peaks">every <input type="number" id="db-zr" step="any" style="width:58px"> µm</label></span>
         <label id="db-lr-l">length <input type="number" id="db-lr" step="any" style="width:58px"> µm</label>
       </div>
       <div class="plot-opts">
@@ -329,9 +332,10 @@
         <b>Tuning, index change</b>
         <label id="db-nf-l">grating 1 <input type="number" id="db-nf" step="any" style="width:72px"></label>
         <label id="db-np-l">phase section <input type="number" id="db-np" step="any" style="width:72px"></label>
+        <label id="db-align-l" title="Set the index change of the phase section so that a mode sits on the best reflection peak, also at every point of the tuning map"><input type="checkbox" id="db-align"> set the phase section for the best mode</label>
         <label id="db-nr-l">grating 2 <input type="number" id="db-nr" step="any" style="width:72px"></label>
         <label title="Injected carriers lower the index and absorb. Added to the passive loss for negative index changes only"><span>loss per −0.01</span> <input type="number" id="db-tl" step="any" style="width:50px"> cm⁻¹</label>
-        <label title="End of the tuning curve below. Negative: injected carriers; positive: a heater">curve up to <input type="number" id="db-sweep" step="any" style="width:68px"></label>
+        <label title="End of the tuning curves and maps below. Negative: injected carriers; positive: a heater">tune up to <input type="number" id="db-sweep" step="any" style="width:68px"></label>
         <span class="spacer"></span><button class="btn sm" id="db-csv">CSV</button>
       </div>
       <div id="db-kpis" class="kpis"></div>
@@ -370,7 +374,7 @@
     <div class="tab" id="tab-about"><div class="prose">
 <h2>What this version solves</h2>
 <p>One layer stack, uniform along the stripe, in a Fabry-Perot cavity, and the two-dimensional modes of a ridge or a buried heterostructure made from it. Set λ and the cavity at the top, build the stack at the left (click a layer to edit it, drag to move it) and read the results in the tabs. Every edit is solved at once.</p>
-<p>A DFB grating can fill the whole length of the cavity. A DBR laser adds a phase section and grating mirrors. Sampled gratings, modulator sections and current flow are not solved yet. The threshold current assumes uniform current under the stripe width; the Cross-Section tab can add current beside a ridge.</p>
+<p>A DFB grating can fill the whole length of the cavity. A DBR laser adds a phase section and grating mirrors, and an SGDBR laser samples them. Modulator sections and current flow are not solved yet. The threshold current assumes uniform current under the stripe width; the Cross-Section tab can add current beside a ridge.</p>
 <h2>Waveguide mode</h2>
 <p>In each layer the field obeys</p>
 <span class="eq">d²u/dz² + k<sub>0</sub>²(n² − n<sub>eff</sub>²) u = 0</span>
@@ -421,7 +425,13 @@
 <p>This is case (a) of [1, Sec. 3.6]. The gratings obey the same coupled-wave equations as for a DFB, with the passive loss instead of gain, so any strength, length and loss is covered. Here α<sub>m</sub> means all light lost outside the gain section, through the facets and in the passive sections. The efficiencies count only what leaves through the facets.</p>
 <p>The passive sections can keep the same layers, lose the wells, or have a regrown guide. At each joint the light passes with the overlap of the two vertical modes; its reflection is left out. The passive loss is an input.</p>
 <p>The absolute position of the modes depends on lengths to a fraction of a wavelength, which nobody controls. So a mode is placed on the grating's peak when nothing is tuned, and the cavity phase moves it. Tuning is entered as an index change, −0.01 for about 10<sup>18</sup> cm<sup>−3</sup> carriers in a guide [1, Sec. 8.2]. How much current or heat this takes is not calculated.</p>
-<p>Side-mode suppression follows [1, Eqs. 3.81 and 3.85]. The gain is the same at all wavelengths, so modes far from the peak look slightly better than they are.</p>
+<p>Side-mode suppression follows [1, Eqs. 3.81 and 3.85]. The gain is the same at all wavelengths unless a gain spectrum is set in the Gain &amp; Current tab. Then a mode at λ needs the peak gain (α<sub>i</sub> + α<sub>m</sub>)/S(λ), and the one that needs the least lases.</p>
+<h2>SGDBR lasers (sampled gratings)</h2>
+<p>Choose “sampled grating” at one or both ends of the DBR tab. The mirror then consists of short bursts of grating with plain guide between them, and reflects at a comb of wavelengths [1, Sec. 8.2]:</p>
+<span class="eq">spacing of the peaks = λ²/(2n<sub>g</sub>Z<sub>0</sub>),&nbsp; Z<sub>0</sub> = sampling period</span>
+<p>Every burst and every gap is solved with the coupled-wave equations, so no averaged coupling is assumed. The plain guide has the index of the grating's crests, slightly above the mean index of the grooves, which shifts the whole comb a few nm to longer wavelengths.</p>
+<p>The laser runs where a peak of one comb meets a peak of the other. A small index change in one mirror lines up the next pair, so the wavelength jumps by one peak. “Map the two mirrors” shows the wavelength and the side-mode suppression for all index changes of both. With “set the phase section” switched on, a mode is placed on the best peak at every point.</p>
+<p>The combs meet again after a wider step, listed as the repeat of the Vernier effect. That is the largest possible tuning range. In a real laser the gain spectrum limits it too. Only the main lobe of the combs' envelope is searched.</p>
 <h2>Limits to keep in mind</h2>
 <p>Facet reflectance defaults to the plane-wave value at n<sub>eff</sub>; the confined mode's own reflectance differs somewhat. The group index follows the index models, which are least reliable close to the band gap of the wells. Layers with a fixed index have no dispersion. The nitride models are for light polarized perpendicular to the c-axis.</p>
 <h2>Sources</h2>

@@ -76,14 +76,19 @@ def test_light_is_conserved():
             assert sum(d.output(m, 9.0)) == pytest.approx(g / (g + 9.0), rel=1e-6)
 
 
-def test_against_every_period():
-    """Transfer matrices through each index step of a laser with a front grating, a phase section and a lossy rear grating."""
+@pytest.mark.parametrize("sampled", [False, True])
+def test_against_every_period(sampled):
+    """Transfer matrices through each index step of a laser with a front grating, a phase section and a lossy rear grating; then with sampled
+    gratings whose plain pieces have the index of the crests."""
     n, dn, lam0, a_p = 3.2, 0.02, 1550.0, 12e-7
     half = lam0 / (2 * n)
-    Nf, Ng, Np, Nr = 120, 500, 160, 300
+    Nf, Ng, Np, Nr = (6 * 100 + 25, 500, 160, 9 * 90 + 30) if sampled else (120, 500, 160, 300)
     cells = []                                                             # (nm, index step, gain section?); a grating's crest faces the gain section
     crest = [(half / 4, dn / 2, False), (half / 2, -dn / 2, False), (half / 4, dn / 2, False)]
-    cells += crest * Nf + [(Ng * half, 0.0, True), (Np * half, 0.0, False)] + crest * Nr
+    plain = lambda n: [(n * half, dn / 2, False)]
+    front = (crest * 25 + plain(75)) * 6 + crest * 25 if sampled else crest * Nf
+    rear = (crest * 30 + plain(60)) * 9 + crest * 30 if sampled else crest * Nr
+    cells += front + [(Ng * half, 0.0, True), (Np * half, 0.0, False)] + rear
 
     def miss(lam, a):
         k0 = 2 * np.pi / lam
@@ -94,7 +99,8 @@ def test_against_every_period():
             E, H = c * E + s / m * H, s * m * E + c * H
         return (H - n * E) / abs(H + n * E)                              # rear end in glass of index n
     r = (n - 1) / (n + 1)
-    las = laser(L=Ng * half * 1e-7, Lf=Nf * half * 1e-7, Lp=Np * half * 1e-7, Lr=Nr * half * 1e-7, kappa=2 * dn / (lam0 * 1e-7), ng=n, ngp=n, alpha=a_p * 1e7, R1=r * r)
+    las = laser(L=Ng * half * 1e-7, Lf=Nf * half * 1e-7, Lp=Np * half * 1e-7, Lr=Nr * half * 1e-7, kappa=2 * dn / (lam0 * 1e-7), ng=n, ngp=n, alpha=a_p * 1e7, R1=r * r,
+                **(dict(sf=(7, 25 * half * 1e-7, 100 * half * 1e-7), sr=(10, 30 * half * 1e-7, 90 * half * 1e-7), blank=dn / 2) if sampled else {}))
     las.zero = 0.0                                                         # every length is a whole number of half waves
     for k, g in las.modes(count=3):
         x = np.array([wl(k), g / las.L * 1e-7])
@@ -105,6 +111,84 @@ def test_against_every_period():
             x = x + scale * np.linalg.solve(np.array([J.real, J.imag]), -np.array([f.real, f.imag]))
         assert abs(miss(*x)) < 1e-7
         assert x[1] == pytest.approx(x0[1], rel=0.02) and x[0] == pytest.approx(x0[0], abs=0.03)
+
+
+def mirror(bursts, burst, sample):
+    return (bursts, burst * UM, sample * UM), ((bursts - 1) * sample + burst) * UM
+
+
+def test_coldren_sampled_mirror():
+    """Example 8.2: kappa 300 cm^-1, ten 5 um bursts every 50 um: 0.819 without loss, 0.714 with 5 cm^-1, peaks 6.32 nm apart. The book's 2.76 nm for
+    the width of a peak puts the penetration depth into Eq. 3.57; the exact width, the one of test_against_every_period, is 0.9 nm."""
+    sr, Lr = mirror(10, 5, 50)
+    for alpha, R in ((0.0, 0.819), (5.0, 0.714)):
+        d = laser(sr=sr, Lr=Lr, kappa=300.0, alpha=alpha)
+        k = 2 * np.pi / (np.linspace(1540, 1560, 8001) * 1e-7)
+        r = np.abs(d.side(k, 2)[0]) ** 2
+        i = [j for j in range(1, 8000) if r[j] > max(r[j - 1], r[j + 1], 0.4)]
+        assert max(r) == pytest.approx(R, abs=0.008) and np.diff(wl(k[i])).mean() == pytest.approx(6.32, abs=0.02)
+        assert np.sum(np.abs(wl(k) - 1550)[r > max(r) / 2] < 2) * 0.0025 == pytest.approx(0.92, abs=0.04)
+
+
+def test_coldren_sgdbr_laser():
+    """Example 8.3: |r| 0.422 without loss, modal gain x length 24.40 cm^-1 x 754.5 um, efficiency 0.37 of 0.7, modes 0.4 nm apart, threshold 33.6 mA."""
+    (sf, Lf), (sr, Lr) = mirror(3, 5, 40), mirror(10, 5, 50)
+    d = laser(L=500 * UM, Lp=75 * UM, sf=sf, Lf=Lf, sr=sr, Lr=Lr, kappa=300.0, alpha=5.0, R1=0.0)
+    assert abs(laser(sf=sf, Lf=Lf, sr=sr, Lr=Lr, kappa=300.0, R1=0.0).side(np.array([d.kB]), 1)[0][0]) == pytest.approx(0.422, abs=0.001)
+    m = d.modes()
+    G = m[0][1] / d.L + 15
+    assert G * 500 == pytest.approx(24.40 * 754.5, rel=0.01) and 0.7 * sum(d.output(m[0], 15.0)) == pytest.approx(0.37, abs=0.015)
+    assert abs(wl(m[1][0]) - wl(m[0][0])) == pytest.approx(0.4, abs=0.02)
+    assert 7 * 3 * 500e-8 / 0.7 * 60 * math.exp(G / 0.043 / 650) * 1e3 == pytest.approx(33.6, rel=0.02)
+
+
+def test_published_sgdbr_laser():
+    """Verrinder et al., ISLC 2021, WA2.2 (1033 nm, GaAs): 332 um front mirror with a 33.163 um period and 1.56 um bursts, 446 um back mirror with
+    29.728 um and 3.12 um, kappa 490 cm^-1. Reflection peaks read from their calculated Fig. 1(c); measured laser wavelengths from Fig. 2(b), where
+    the current in the front mirror steps the laser from one peak of the back mirror to the next. Group index 3.65 from the spacing of the peaks in
+    Fig. 1(c); the loss, 2 cm^-1, is not given and was chosen to match the highest peaks."""
+    (sf, Lf), (sr, Lr) = mirror(10, 1.56, 33.163), mirror(15, 3.12, 29.728)
+    d = laser(1032.8, L=400 * UM, Lp=80 * UM, sf=sf, Lf=Lf, sr=sr, Lr=Lr, kappa=490.0, alpha=2.0, ng=3.65, ngp=3.65, R1=0.0)
+    peak = lambda end, x: float(np.max(np.abs(d.side(2 * np.pi / (np.linspace(x - 1.5, x + 1.5, 3001) * 1e-7), end)[0]) ** 2))
+    for end, x, R in ((1, 1032.8, 0.38), (1, 1019.7, 0.38), (1, 1006.8, 0.345), (1, 994.3, 0.275), (2, 1032.8, 0.91), (2, 1018.2, 0.875), (2, 1008.5, 0.75), (2, 1003.8, 0.61)):
+        assert peak(end, x) == pytest.approx(R, abs=0.05), (end, x)
+    seen = {round(wl(d.modes(d.align((v, 0, 0), sign=1), 1)[0][0]), 1) for v in np.linspace(0, 0.0072, 37)}
+    for x in (1032.6, 1037.6, 1042.6, 1047.6, 1052.6):                     # and no others
+        assert min(abs(x - v) for v in seen) < 0.3
+    assert all(min(abs(x - v) for x in (1032.6, 1037.6, 1042.6, 1047.6, 1052.6)) < 0.5 for v in seen)
+
+
+def test_gain_spectrum_picks_the_mode():
+    """With gain that falls off, a mode needs (loss inside + outside) / S. Without it, nothing changes."""
+    (sf, Lf), (sr, Lr) = mirror(5, 4, 68.5), mirror(12, 6, 61.5)
+    p = dict(L=550 * UM, Lp=75 * UM, sf=sf, Lf=Lf, sr=sr, Lr=Lr, kappa=250.0, alpha=6.0, R1=0.0, ai=10.0)
+    d = laser(**p, S=lambda lam: 1 - 0.5 * ((lam - 1558) / 10) ** 2)
+    m = d.modes()
+    assert wl(m[0][0]) == pytest.approx(1555, abs=0.3) and wl(laser(**p).modes()[0][0]) == pytest.approx(1550, abs=0.01)
+    need = [(10 + v[1] / d.L) / d.S(wl(v[0])) for v in m]
+    assert need == sorted(need) and d.lead(m[0], m[1]) / d.L == pytest.approx(d.S(wl(m[1][0])) * (need[1] - need[0]), rel=1e-9)
+    s = template("inp_1550nm_sgdbr_ucsb")
+    s["active_region"]["spectrum"] = {"mode": "shape", "peak_nm": 1535, "fwhm_nm": 40, "shape": "parabolic"}
+    r = json.loads(api.run_dbr(json.dumps(s)))["dbr"]["results"]
+    assert r["wavelength"] < 1549 and r["active_model"]["threshold"]["g_peak"] > r["g_th"]
+
+
+def test_sgdbr_template():
+    """UCSB SGDBR laser: the phase section holds a mode on the peak of the mirrors, and the two mirrors reach more than the measured 1532 to 1560 nm."""
+    d = template("inp_1550nm_sgdbr_ucsb")
+    o = json.loads(api.run_dbr(json.dumps(d), "null", 13))["dbr"]
+    r, w = o["results"], np.array(o["map"]["wavelength"])
+    assert o["map"]["axes"] == "mirrors" and w.min() < 1532 and w.max() > 1560 and np.array(o["map"]["smsr_dB"]).min() > 25
+    assert r["repeat_nm"] == pytest.approx(45, abs=1) and r["wavelength"] == pytest.approx(r["comb_nm"], abs=0.1)
+    assert design.to_file(d)["version"] == 8
+
+
+def test_phase_section_is_set():
+    (sf, Lf), (sr, Lr) = mirror(5, 4, 68.5), mirror(12, 6, 61.5)
+    d = laser(L=550 * UM, Lp=75 * UM, sf=sf, Lf=Lf, sr=sr, Lr=Lr, kappa=250.0, alpha=6.0, R1=0.0, comb=2.0, tune=500.0)
+    for sign in (-1, 1):
+        dn = d.align((0.0, 0.0, 0.0), sign=sign)
+        assert 0 < sign * dn[1] < 1550 / 150e3 and wl(d.modes(dn, 1)[0][0]) == pytest.approx(1550, abs=0.05)
 
 
 def test_tuning():

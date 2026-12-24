@@ -107,6 +107,16 @@ const { chromium } = require("playwright"); const fs = require("fs"), path = req
   assert(Math.abs(pd[0] - 52.6) < 0.5 && !pd[1] && pd[2] > 5, JSON.stringify(pd)); await shot("8-heat-template");
   await act("tpl-inp_1310nm_dbr_etri2019"); await settle(); await tab("dbr"); await shot("8-dbr-template"); const et = await db();
   assert(!et.e && Math.abs(et.r.slope_1_W_per_A - 0.25) < 0.02 && et.r.smsr_dB > 40, JSON.stringify(et)); await pg.evaluate(() => document.querySelector("#plot-dbr-t").scrollIntoView({ block: "end" })); await shot("8-dbr-tuning"); await pg.evaluate(() => document.querySelector("#db-out").scrollIntoView()); await shot("8-dbr-table");
+  // sampled gratings: the published SGDBR laser, its two-mirror map, and one mirror changed by hand
+  await act("tpl-inp_1550nm_sgdbr_ucsb"); await settle(); await tab("dbr"); await pg.evaluate(() => document.querySelector("#db-on").scrollIntoView({ block: "center" })); await shot("8-sgdbr"); const sg = await db();
+  assert(!sg.e && Math.abs(sg.r.wavelength - sg.r.comb_nm) < 0.1 && Math.abs(sg.r.repeat_nm - 45.4) < 0.5 && await pg.isVisible("#db-nfs") && !(await pg.isVisible("#db-lf")) && await pg.isDisabled("#db-np"), JSON.stringify(sg));
+  const t5 = Date.now(); await pg.click("#db-map-run"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !BUSY.n, null, { timeout: 90000 }); console.log("two-mirror map in", Date.now() - t5, "ms");
+  assert(await pg.evaluate(() => DB.map.axes === "mirrors" && Math.max(...DB.map.wavelength.flat()) - Math.min(...DB.map.wavelength.flat()) > 35));
+  await pg.evaluate(() => document.querySelector("#plot-dbr-m").scrollIntoView({ block: "end" })); await shot("8-sgdbr-map"); await pg.evaluate(() => document.querySelector("#db-out").scrollIntoView()); await shot("8-sgdbr-table");
+  { const dl = pg.waitForEvent("download"); await pg.click("#db-map-csv"); await (await dl).saveAs("/tmp/_eel.csv"); assert(fs.readFileSync("/tmp/_eel.csv", "utf8").includes("mirror at end 2")); }
+  { const dl = pg.waitForEvent("download"); await pg.click("#db-csv"); await (await dl).saveAs("/tmp/_eel.csv"); const x = fs.readFileSync("/tmp/_eel.csv", "utf8"); assert(x.includes("rear_sample_um") && !/undefined|NaN/.test(x)); }
+  await set("#db-nf", -0.00131); assert(Math.abs(Math.abs((await db()).r.wavelength - sg.r.wavelength) - 5.2) < 0.3); await box("#db-align"); assert(!(await pg.isDisabled("#db-np")));
+  const sf = await act("save"); await sf.saveAs("/tmp/_eel8.json"); assert.equal(JSON.parse(fs.readFileSync("/tmp/_eel8.json")).version, 8);
   await act("tpl-inp_1300nm_8qw_buried_att1991"); await settle(); await tab("ridge"); await shot("9-buried-drawn");
   assert((await pg.inputValue("#rg-kind")) === "buried" && !(await pg.isVisible("#rg-ins")) && await pg.isVisible("#rg-fill") && !(await pg.isVisible("#rg-low")));
   await pg.selectOption("#rg-show", "both"); await pg.click("#rg-run"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !BUSY.n, null, { timeout: 120000 }); await pg.waitForTimeout(300);

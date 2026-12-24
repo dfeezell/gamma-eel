@@ -5,7 +5,7 @@ Design tool for edge-emitting lasers, the companion of [GAMMA-VCSEL](https://git
 
 **This version** solves one layer stack in a Fabry-Perot cavity, and the two-dimensional mode of a ridge or buried heterostructure etched into it: TE and TM modes with loss, gain and substrate leakage,
 confinement factor, far field, heat flow for p-side up or p-side down mounting, losses by layer, threshold gain, efficiency, threshold current from a gain curve, output power and a first-order
-modulation estimate. A distributed-feedback (DFB) grating can fill the cavity, or a phase section and grating mirrors can be added (DBR laser). Sampled gratings, modulator sections and current flow are not solved yet.
+modulation estimate. A distributed-feedback (DFB) grating can fill the cavity, or a phase section and grating mirrors can be added (DBR laser), with sampled gratings if wanted (SGDBR laser). Modulator sections and current flow are not solved yet.
 `HANDOFF.md` is the original plan, with the stages that follow.
 
 ## Run it
@@ -22,7 +22,7 @@ modulation estimate. A distributed-feedback (DFB) grating can fill the cavity, o
 | `eel_sim/farfield.py` | Vertical and lateral far field, beam widths |
 | `eel_sim/heat.py` | Heat flow in the cross-section, thermal conductivities, output power with self-heating |
 | `eel_sim/grating.py` | DFB lasers: coupling coefficient, modes, side-mode suppression, facet phases |
-| `eel_sim/dbr.py` | DBR lasers: passive sections, joints, grating mirrors, modes, tuning |
+| `eel_sim/dbr.py` | DBR and SGDBR lasers: passive sections, joints, grating mirrors, modes, tuning |
 | `eel_sim/ridge.py` | Ridge cross-section: geometry, mesh, choice of mode, threshold |
 | `eel_sim/fem2d.py` | Full-vector finite-element modes of a cross-section, with its own direct solver (numpy only) |
 | `eel_sim/fabry_perot.py` | Threshold, efficiency, loss by layer, group index, warnings |
@@ -346,11 +346,30 @@ Gain section between complex reflectivities (`dbr.py`). Off by default.
 | Oh 2019, 1.31 µm buried tunable laser, slope at the cleaved facet | 0.25 W/A (0.22 to 0.31) | 0.24 W/A, measured |
 
 For the Oh laser the injection efficiency, the losses and one spacer are assumed, so the agreement shows consistency, not a prediction. Its threshold (10 mA) needs a gain curve that is not published.
-The grating's peak moves by λΔn/n_g, where Coldren's example divides by n. Reflections at the joints, the current or heat behind an index change, and the change of gain with wavelength are left out.
+The grating's peak moves by λΔn/n_g, where Coldren's example divides by n. Reflections at the joints, the current or heat behind an index change, and the change of gain with wavelength (unless the design has a gain spectrum) are left out.
+
+## SGDBR lasers (sampled gratings)
+
+Each burst and each gap between bursts is solved exactly (`dbr.py`), without an averaged coupling.
+
+| Case | This tool | Compared with |
+|---|---|---|
+| Three modes of a laser with two sampled mirrors and a phase section | gain within 2%, wavelength within 0.03 nm | exact transfer matrix through every index step |
+| Mirror with ten 5 µm bursts every 50 µm: reflectance without and with loss, peak spacing | 0.819, 0.721, 6.33 nm | 0.819, 0.714, 6.32 nm, Coldren Example 8.2 |
+| Same, width of a peak | 0.92 nm | 2.76 nm in the same example, which puts the penetration depth into the formula for a grating's full length |
+| Four-section laser: threshold modal gain × length, efficiency, mode spacing, threshold | within 1%, 0.36, 0.41 nm, 33.4 mA | Coldren Example 8.3: 0.37, 0.4 nm, 33.6 mA |
+| Verrinder 2021, 1033 nm GaAs: heights of eight reflection peaks | within 0.05 | their calculated Fig. 1(c) |
+| Same, laser wavelengths as the front mirror is tuned | 1032.8, 1037.6, 1042.6, 1047.6, 1052.7 nm | 1032.6, 1037.6, 1042.6, 1047.6, 1052.6 nm, measured |
+| UCSB InP laser: threshold | 10 mA | 35 to 38 mA, measured on similar lasers |
+| Same, widest tuning range | 45 nm | 28 to more than 40 nm, measured on similar lasers |
+
+For the Verrinder laser the group index (3.65) comes from the paper's own calculated spectrum and the passive loss (2 cm⁻¹) is chosen to match its peaks, so the measured wavelengths test the Vernier tuning, not the index model.
+The threshold of the InP laser is not reproduced. Current beside its 3 µm ridge is not included; the cause has not been shown.
 
 ## References
 
-S. H. Oh et al., Opt. Express 27, 29241 (2019).
+S. H. Oh et al., Opt. Express 27, 29241 (2019). P. Verrinder et al., 27th Int. Semiconductor Laser Conf., WA2.2 (2021), DOI 10.1109/ISLC51662.2021.9615662.
+J. S. Barton et al., IEEE J. Sel. Topics Quantum Electron. 9, 1113 (2003). M. N. Sysak et al., IEEE Photon. Technol. Lett. 18, 1630 (2006). J. Piprek et al., Proc. SPIE 5349 (2004).
 
 
 H. Kogelnik, C. V. Shank, J. Appl. Phys. 43, 2327 (1972). H. Wenzel et al., Proc. SPIE 5594, 110 (2004).
