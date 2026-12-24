@@ -5,7 +5,7 @@ Design tool for edge-emitting lasers, the companion of [GAMMA-VCSEL](https://git
 
 **This version** solves one layer stack in a Fabry-Perot cavity, and the two-dimensional mode of a ridge or buried heterostructure etched into it: TE and TM modes with loss, gain and substrate leakage,
 confinement factor, far field, heat flow for p-side up or p-side down mounting, losses by layer, threshold gain, efficiency, threshold current from a gain curve, output power and a first-order
-modulation estimate. It does not solve gratings, passive sections or current flow.
+modulation estimate. A distributed-feedback (DFB) grating can fill the cavity. DBR and sampled gratings, passive sections and current flow are not solved yet.
 `HANDOFF.md` is the original plan, with the stages that follow.
 
 ## Run it
@@ -21,6 +21,7 @@ modulation estimate. It does not solve gratings, passive sections or current flo
 | `eel_sim/slab.py` | Modes of the stack: exact transfer matrices, complex n_eff |
 | `eel_sim/farfield.py` | Vertical and lateral far field, beam widths |
 | `eel_sim/heat.py` | Heat flow in the cross-section, thermal conductivities, output power with self-heating |
+| `eel_sim/grating.py` | DFB lasers: coupling coefficient, modes, side-mode suppression, facet phases |
 | `eel_sim/ridge.py` | Ridge cross-section: geometry, mesh, choice of mode, threshold |
 | `eel_sim/fem2d.py` | Full-vector finite-element modes of a cross-section, with its own direct solver (numpy only) |
 | `eel_sim/fabry_perot.py` | Threshold, efficiency, loss by layer, group index, warnings |
@@ -313,7 +314,27 @@ The etch depth of the Martin laser is not published; 1 µm is assumed. All heat 
 Conductivities are values near 300 K; those without a source are marked as assumed in the Heat tab. The output power with heating uses entered T0, T1,
 diode voltage and series resistance and has not been compared with a measured laser.
 
+## DFB gratings
+
+Coupled-wave equations with a phase shift and reflecting facets (`grating.py`); κ from the effective index along one period. Off by default. Mirror loss times length, α_m L, unless noted:
+
+| Case | This tool | Compared with |
+|---|---|---|
+| No grating, facets only | ln(1/r₁r₂) | the same, exact |
+| 200 µm lasers, κL = 1.25 to 1.55, air facets, four choices of facet phase, shift and duty cycle | within 1%, wavelength within 0.01 nm | exact transfer matrix through every index step |
+| Quarter-wave shift, κL = 1: laser and next mode | 3.05 and 4.34 | 3.1 and 4.4, Coldren Example 3.6 |
+| Same, side-mode suppression at 4 I_th from the book's gains | 48.8 dB | 48.8 dB, Coldren Example 3.7 |
+| One facet of 90%, κL = 1, best phase: laser and next mode | 1.07 and 1.81 | 1.2 (text; about 1.05 in Fig. 3.28) and 1.8, Coldren |
+| κ of 50 nm triangular grooves in a 0.3 µm guide, 1.55 µm | 110 cm⁻¹ | 107 cm⁻¹, Coldren Example 8.1 |
+| κ of a buried second-order grating, 980 nm, for seven distances to the wells (0.35 to 0.95 µm) | same decay within 2%, size +33% | Wenzel 2004, Fig. 2, calculated |
+
+Wenzel's layer thicknesses and indices are not all published; an index of 3.42 instead of 3.45 for the grating layer brings the size within 12%. No measured DFB laser with a
+complete layer table has been compared yet. Hole burning, radiation from higher-order gratings and the change of gain with wavelength are left out.
+
 ## References
+
+H. Kogelnik, C. V. Shank, J. Appl. Phys. 43, 2327 (1972). H. Wenzel et al., Proc. SPIE 5594, 110 (2004).
+
 
 W. Nakwaski, W. Both, Opt. Appl. 20, 125 and 143 (1990). O. J. F. Martin, G.-L. Bona, P. Wolf, IEEE J. Quantum Electron. 28, 2582 (1992).
 D. Dąbrówka et al., Opto-Electron. Rev. 30, e144115 (2022). M. Kuc, R. P. Sarzała, Opt. Appl. 39, 663 (2009).

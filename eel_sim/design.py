@@ -1,14 +1,14 @@
 """The saved design file (.eel.json, format "gamma-eel", version 2; 3 with a ridge; 4 with absorption by the wells' carriers;
-5 with heat flow).
+5 with heat flow; 6 with a grating).
 
     cross_sections: [{name, substrate, regions: [{name, width_um, top, stack}], ridge}]     regions from left to right
                     ridge (version 3): etch, wall, insulator and metal settings, see ridge.py; its "heat": heat.py
     sections:       [{name, role, length_um, cross_section}]                          along the laser axis
     facets:         {R1, R2}                    null = plane-wave reflectance of the mode index
-    laser:          {eta_i, polarization, mode, lateral_mode, alpha_extra_cm, carrier_loss}
+    laser:          {eta_i, polarization, mode, lateral_mode, alpha_extra_cm, carrier_loss, grating}
     active_region:  gain curve settings (gain.report)
 
-A Fabry-Perot laser is one region in one section, which is all that is solved today. A ridge is that region, etched. An
+A Fabry-Perot laser is one region in one section, and so is a DFB laser, whose grating (grating.py) fills that section. A ridge is that region, etched. An
 SGDBR will have several sections. Such files are refused, not misread, and older programs refuse version 3.
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ def to_file(d):
                               "regions": [{"name": "Stripe", "width_um": c.get("width_um"), "top": d["top"], "stack": d["stack"]}]}]
     out["sections"] = [{"name": "Gain section", "role": "gain", "length_um": c.get("length_um"), "cross_section": 0}]
     out["facets"] = {"R1": c.get("R1"), "R2": c.get("R2")}
-    out["laser"] = {k: c[k] for k in ("eta_i", "polarization", "mode", "lateral_mode", "alpha_extra_cm", "carrier_loss") if k in c}
+    out["laser"] = {k: c[k] for k in ("eta_i", "polarization", "mode", "lateral_mode", "alpha_extra_cm", "carrier_loss", "grating") if k in c}
     out["active_region"] = d.get("active_region") or {}
     if d.get("ridge"):
         out["version"] = 3
@@ -36,6 +36,8 @@ def to_file(d):
         out["version"] = 4                                            # older programs would leave this loss out
     if ((d.get("ridge") or {}).get("heat") or {}).get("enabled"):
         out["version"] = 5                                            # older programs would drop the mounting without a word
+    if (c.get("grating") or {}).get("enabled"):
+        out["version"] = 6
     return out
 
 
@@ -47,8 +49,8 @@ def from_file(f):
         return {k: v for k, v in f.items() if k not in ("format", "version")}
     if f.get("format") != "gamma-eel":
         raise ValueError("This is not a GAMMA-EEL design file.")
-    if int(f.get("version", 0)) not in (2, 3, 4, 5):
-        raise ValueError(f"This file is version {f.get('version')}; this program reads versions 2 to 5. Update the program to open it.")
+    if int(f.get("version", 0)) not in (2, 3, 4, 5, 6):
+        raise ValueError(f"This file is version {f.get('version')}; this program reads versions 2 to 6. Update the program to open it.")
     xs, secs = f.get("cross_sections") or [], f.get("sections") or []
     if len(xs) != 1 or len(secs) != 1 or len(xs[0].get("regions") or []) != 1 or secs[0].get("role") != "gain":
         raise ValueError("This design has several lateral regions or sections along the axis. This version solves one stack in one gain section.")

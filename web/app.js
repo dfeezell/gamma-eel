@@ -3,11 +3,11 @@
  * stack editor, property forms, plots (Plotly), files and exports. */
 "use strict";
 
-const PY_FILES = ["__init__.py", "_tables.py", "materials.py", "fca.py", "structure.py", "design.py", "slab.py", "gain.py", "fabry_perot.py", "farfield.py", "fem2d.py", "ridge.py", "heat.py", "export.py", "api.py"];
+const PY_FILES = ["__init__.py", "_tables.py", "materials.py", "fca.py", "structure.py", "design.py", "slab.py", "gain.py", "fabry_perot.py", "farfield.py", "grating.py", "fem2d.py", "ridge.py", "heat.py", "export.py", "api.py"];
 const LAYER_TYPES = [["undoped", "undoped"], ["n-type", "n-type"], ["p-type", "p-type"], ["active", "active (gain)"],
   ["dielectric", "dielectric"], ["oxide", "oxide"], ["metal", "metal"], ["other", "other"]];
 const ROLES = [["none", "—"], ["active", "Active region"]];
-const PLOTS = ["#plot-field", "#plot-mat", "#plot-ar-gain", "#plot-ar-li", "#plot-ridge", "#plot-ff", "#plot-ff-map", "#plot-heat", "#plot-ht-li"];
+const PLOTS = ["#plot-field", "#plot-mat", "#plot-ar-gain", "#plot-ar-li", "#plot-ridge", "#plot-ff", "#plot-ff-map", "#plot-heat", "#plot-ht-li", "#plot-dfb-s", "#plot-dfb-z", "#plot-dfb-p"];
 
 const S = {
   py: null, api: null, design: null, sel: ["stack", 0], collapsed: new Set(), nodeInfo: null,
@@ -129,7 +129,7 @@ async function boot() {
     S.api = S.py.pyimport("eel_sim.api");
     S.materials = call("material_catalog").materials;
     S.materials.forEach((m) => (S.matByKey[m.key] = m));
-    initMaterialsTab(); initStackViews(); initActiveTab(); initRidgeTab(); initFarTab(); initHeatTab();
+    initMaterialsTab(); initStackViews(); initActiveTab(); initRidgeTab(); initFarTab(); initHeatTab(); initDfbTab();
     PLOTS.forEach((sel) => addPlotBar($(sel)));
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem("eel-design") || "null"); } catch (_) { /* unreadable: start fresh */ }
@@ -266,7 +266,7 @@ function changed() {
   renderStack();
   // an edit committed by leaving a box (its change event fires during blur) cannot replace that box right away
   try { renderProps(); } catch (e) { setTimeout(() => renderProps(), 0); }
-  persist(); autoRun(); ridgeChanged(); heatChanged();
+  persist(); autoRun(); ridgeChanged(); heatChanged(); dfbChanged();
 }
 const autoRun = debounce(() => withBusy(runAnalysis), 250);
 function runAnalysis(explicit = false) {
@@ -284,7 +284,7 @@ function runAnalysis(explicit = false) {
     $("#c-mode").value = c.mode;
     $("#c-r1").placeholder = $("#c-r2").placeholder = R.R_plane_wave.toFixed(3);
   }
-  plotField(); renderResults(); renderActive(); renderFoot(); farChanged(); heatChanged();
+  plotField(); renderResults(); renderActive(); renderFoot(); farChanged(); heatChanged(); dfbChanged();
   if ($("#tab-layers").classList.contains("active")) renderLayerTable();
 }
 
@@ -1016,6 +1016,7 @@ $$("#tabs button").forEach((b) => b.addEventListener("click", () => {
   if (b.dataset.tab === "ridge") renderRidge();
   if (b.dataset.tab === "far") renderFar();
   if (b.dataset.tab === "heat") renderHeat();
+  if (b.dataset.tab === "dfb") renderDfb();
   window.dispatchEvent(new Event("resize"));
 }));
 // Submenus open on hover and close only after the pointer has been away for a moment, so a diagonal

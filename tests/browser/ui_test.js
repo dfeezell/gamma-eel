@@ -77,6 +77,17 @@ const { chromium } = require("playwright"); const fs = require("fs"), path = req
   await pg.evaluate(() => document.querySelector("#ht-out").scrollIntoView({ block: "end" })); await shot("8-heat-table");
   { const dl = pg.waitForEvent("download"); await pg.click("#ht-csv"); await (await dl).saveAs("/tmp/_eel.csv"); assert(fs.readFileSync("/tmp/_eel.csv", "utf8").includes("R_th_K_per_W")); }
   await pg.click("#ht-on"); await settle(); await tab("ridge");
+  // DFB grating: off by default, a first layer and depth are proposed, the solved 2D mode is used and stays valid
+  await tab("dfb"); assert(await pg.evaluate(() => !DF.data)); await box("#df-on"); await shot("8-dfb");
+  const df = () => pg.evaluate(() => ({ e: DF.error, r: DF.data && DF.data.results, stale: !!ridgeStale() })); let dq = await df();
+  assert(!dq.e && dq.r.two_d && !dq.stale && dq.r.kappa_cm > 1 && Math.abs(dq.r.wavelength - dq.r.bragg_nm) < 1e-3, JSON.stringify(dq));
+  await pg.evaluate(() => document.querySelector("#df-out").scrollIntoView()); await shot("8-dfb-table");
+  await set("#df-kappa", 40); await set("#df-shift", 0); await set("#df-r2", 0.9); assert(await pg.isVisible("#df-p2")); await shot("8-dfb-hr");
+  const t3 = Date.now(); await pg.click("#df-ph-run"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !BUSY.n, null, { timeout: 60000 }); console.log("facet phases in", Date.now() - t3, "ms");
+  assert(await pg.evaluate(() => DF.phases.margin_cm.length === 16)); await pg.evaluate(() => document.querySelector("#plot-dfb-p").scrollIntoView({ block: "end" })); await shot("8-dfb-phases");
+  { const dl = pg.waitForEvent("download"); await pg.click("#df-csv"); await (await dl).saveAs("/tmp/_eel.csv"); const x = fs.readFileSync("/tmp/_eel.csv", "utf8"); assert(x.includes("kappa_cm") && x.split("\n").length > 1500 && !/undefined|NaN/.test(x)); }
+  { const dl = pg.waitForEvent("download"); await pg.click("#df-ph-csv"); await (await dl).saveAs("/tmp/_eel.csv"); assert(fs.readFileSync("/tmp/_eel.csv", "utf8").split("\n").length > 34); }
+  const dg = await act("save"); await dg.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 6); await box("#df-on"); assert(await pg.evaluate(() => !DF.data)); await tab("ridge");
   const rd = await act("save"); await rd.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 3);
   await act("new-blank"); await settle(); assert(!(await pg.isChecked("#rg-on")));
   // buried heterostructure

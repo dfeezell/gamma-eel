@@ -66,6 +66,7 @@ substrate side is known. Ask Danny for the original paper (Kawaguchi et al., Pro
 
 Stage 1 is done and stage 2's ridge and buried heterostructure are in `eel_sim/ridge.py` and `fem2d.py`: full-vector finite elements with an own numpy solver, so SciPy is not
 needed. The effective-index method only sets where the solver starts. A measured ridge laser (Redaelli) and a buried one (Tsang) are templates. The far field is in `farfield.py`, heat flow and p-side down mounting in `heat.py`.
+DFB lasers (stage 5c) are in `grating.py`, as one grating along the whole cavity, kept in `cavity["grating"]` and not yet as sections.
 Absorption by the carriers in the wells is an option (`gain.well_carriers`), off by default. The review of the 1D version is in README, "How far to trust the one-dimensional results".
 
 ## Where it is going

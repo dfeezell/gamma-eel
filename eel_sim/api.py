@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from . import design, export, fabry_perot, farfield, fca, gain, heat, materials, ridge
+from . import design, export, fabry_perot, farfield, fca, gain, grating, heat, materials, ridge
 from .structure import Structure
 
 
@@ -200,6 +200,21 @@ def run_heat(design_json, laser_json="null"):
         for v in r["maps"].values():
             v["T"] = np.round(v["T"], 4)
         return ok({"heat": r})
+    except Exception as e:
+        return fail(e)
+
+
+def grating_layers(design_json):
+    try:
+        return ok(grating.layers(_structure(design_json)))
+    except Exception as e:
+        return fail(e)
+
+
+def run_dfb(design_json, base_json="null", phases=0):
+    """The DFB laser made from the design; base_json: the finished 2D result to use instead of the stack alone; see grating.analyze."""
+    try:
+        return ok({"dfb": grating.analyze(_structure(design_json), json.loads(base_json or "null"), int(phases))})
     except Exception as e:
         return fail(e)
 
