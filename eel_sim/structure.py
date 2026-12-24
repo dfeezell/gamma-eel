@@ -331,6 +331,7 @@ class Structure:
     # {"length_um", "width_um", "R1", "R2", "eta_i", "polarization"}; empty = defaults of fabry_perot.py
     active_region: dict = field(default_factory=dict)
     cavity: dict = field(default_factory=dict)
+    ridge: dict = field(default_factory=dict)                # cross-section of a ridge laser, see ridge.py; empty = one stack
 
     # ---- expansion ----------------------------------------------------
     def flatten(self) -> List[FlatLayer]:
@@ -374,7 +375,7 @@ class Structure:
                 "top": self.top.to_dict(), "substrate": self.substrate.to_dict(),
                 "stack": [i.to_dict() for i in self.stack], "notes": self.notes,
                 **({"active_region": self.active_region} if self.active_region else {}),
-                **({"cavity": self.cavity} if self.cavity else {})}
+                **({"cavity": self.cavity} if self.cavity else {}), **({"ridge": self.ridge} if self.ridge else {})}
 
     @staticmethod
     def from_dict(d):
@@ -382,7 +383,8 @@ class Structure:
                          temperature=float(d.get("temperature", 23.0)),
                          top=Layer.from_dict(d["top"]), substrate=Layer.from_dict(d["substrate"]),
                          stack=[item_from_dict(i) for i in d.get("stack", [])], notes=d.get("notes", ""),
-                         active_region=dict(d.get("active_region") or {}), cavity=dict(d.get("cavity") or {}))
+                         active_region=dict(d.get("active_region") or {}), cavity=dict(d.get("cavity") or {}),
+                         ridge=dict(d.get("ridge") or {}))
 
     def copy(self):
         return copy.deepcopy(self)

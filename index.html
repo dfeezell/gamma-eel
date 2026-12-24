@@ -104,6 +104,7 @@
       <button data-tab="field" class="active">Field &amp; Index</button>
       <button data-tab="results">Results</button>
       <button data-tab="active">Gain &amp; Current</button>
+      <button data-tab="ridge">Ridge (2D)</button>
       <button data-tab="layers">Layer Table</button>
       <button data-tab="materials">Materials</button>
       <button data-tab="notes">Design Notes</button>
@@ -166,6 +167,34 @@
       <div id="ar-out" style="padding:0 12px 16px"></div>
     </div>
 
+    <div class="tab" id="tab-ridge">
+      <div class="plot-opts">
+        <label><input type="checkbox" id="rg-on"> <b>Etch a ridge</b></label>
+        <label>Width <input type="number" id="rg-width" step="any"> µm at the <select id="rg-at"><option value="top">top</option><option value="floor">foot</option></select></label>
+        <label title="From the surface down to the etched floor. Blank: 85% of the way to the first well.">Etch depth <input type="number" id="rg-etch" step="any"> nm</label>
+        <label title="Measured inside the ridge from the floor: 90° is vertical, less is wider at the foot, more is undercut">Wall angles: left <input type="number" id="rg-al" step="any" style="width:60px">°</label>
+        <label title="Blank: same as the left wall">right <input type="number" id="rg-ar" step="any" style="width:60px">°</label>
+        <label id="rg-clad-l" title="This design has a semi-infinite semiconductor on top. The ridge needs it to end at a surface.">Cladding thickness <input type="number" id="rg-clad" step="any"> nm</label>
+      </div>
+      <div class="plot-opts">
+        <label>Insulator <select id="rg-ins"></select> <input type="number" id="rg-tins" step="any" style="width:64px"> nm</label>
+        <label title="Width of the opening in the insulator on top of the ridge. Blank: the whole top.">Contact opening <input type="number" id="rg-open" step="any" style="width:64px"> µm</label>
+        <label>Metal, inner <select id="rg-m1"></select> <input type="number" id="rg-t1" step="any" style="width:64px"> nm</label>
+        <label>outer <select id="rg-m2"></select> <input type="number" id="rg-t2" step="any" style="width:64px"> nm</label>
+        <label title="Absorption of the wells beyond the ridge's foot, which get no current. 0 = lossless.">Unpumped wells α <input type="number" id="rg-ua" step="any" style="width:64px"> cm⁻¹</label>
+      </div>
+      <div class="plot-opts">
+        <button class="btn primary" id="rg-run" title="Takes about 10 to 20 seconds">▶ Solve the 2D mode</button>
+        <label>Lateral mode <select id="rg-mode"><option value="0">0 (fundamental)</option></select></label>
+        <label>Show <select id="rg-show"><option value="both">structure and mode</option><option value="s">structure only</option></select></label>
+        <label><input type="checkbox" id="rg-scale" checked> Equal scales</label>
+        <span id="rg-state" class="hint"></span><span class="spacer"></span><button class="btn sm" id="rg-csv">CSV</button><button class="btn sm" id="rg-csv-f">Field CSV</button>
+      </div>
+      <div id="rg-kpis" class="kpis"></div>
+      <div id="plot-ridge" class="plot short" style="height:460px"></div>
+      <div id="rg-out"></div>
+    </div>
+
     <div class="tab" id="tab-layers">
       <div class="plot-opts"><span id="layers-note"></span><span class="spacer"></span><button class="btn sm" data-act="csv-structure">CSV</button></div>
       <div id="layer-table" class="table-wrap"></div>
@@ -193,12 +222,15 @@
 
     <div class="tab" id="tab-about"><div class="prose">
 <h2>What this version solves</h2>
-<p>One layer stack, uniform along the stripe, in a Fabry-Perot cavity. Set λ and the cavity at the top, build the stack at the left (click a layer to edit it, drag to move it) and read the results in the tabs. Every edit is solved at once.</p>
-<p>It does not yet solve the lateral direction (ridge, buried heterostructure), the far field, gratings, passive or modulator sections, current flow or heating. The threshold current assumes uniform current under the stripe width.</p>
+<p>One layer stack, uniform along the stripe, in a Fabry-Perot cavity, and the two-dimensional mode of a ridge etched into it. Set λ and the cavity at the top, build the stack at the left (click a layer to edit it, drag to move it) and read the results in the tabs. Every edit is solved at once.</p>
+<p>It does not yet solve buried heterostructures, the far field, gratings, passive or modulator sections, current flow or heating. The threshold current assumes uniform current under the stripe width.</p>
 <h2>Waveguide mode</h2>
 <p>In each layer the field obeys</p>
 <span class="eq">d²u/dz² + k<sub>0</sub>²(n² − n<sub>eff</sub>²) u = 0</span>
 <p>TE: u = E in the plane of the layers, with u and du/dz continuous. TM: u = H, with u and (1/n²)du/dz continuous [1, App. 3]. The indices are complex, so layer loss, gain and leakage into a dense substrate all appear in n<sub>eff</sub>; the modal loss is α = 4π Im(n<sub>eff</sub>)/λ. The solution uses exact transfer matrices, so there is no grid to refine.</p>
+<h2>Ridge (2D)</h2>
+<p>The Ridge tab solves Maxwell's equations for all field components in the cross-section, with the finite-element method [2]. Material interfaces, tilted walls included, lie on cell edges. Light that leaks sideways or into the substrate is absorbed at the borders by perfectly matched layers [3], so its loss appears in n<sub>eff</sub>. The insulator and metals have uniform thickness, measured at right angles to each surface; on the contact opening, the outer metal fills up to the flat top.</p>
+<p>Γ counts only the pumped wells: those inside the ridge or, when the etch stops above them, those under its foot. Current spreading and heating are not calculated, so the threshold current of a shallow ridge comes out too low. The other tabs still describe the stack alone.</p>
 <h2>Confinement factor</h2>
 <p>Γ is the modal gain per unit of material gain when all wells have the same gain. It is found by solving the mode with a small gain in the wells. For TE it equals (n<sub>well</sub>/n<sub>eff</sub>) times the plain field overlap [1, Eq. 6.22], which is listed next to it.</p>
 <h2>Threshold, efficiency and current</h2>
@@ -208,6 +240,8 @@
 <p>Facet reflectance defaults to the plane-wave value at n<sub>eff</sub>; the confined mode's own reflectance differs somewhat. The group index follows the index models, which are least reliable close to the band gap of the wells. Layers with a fixed index have no dispersion. The nitride models are for light polarized perpendicular to the c-axis.</p>
 <h2>Sources</h2>
 <p>[1] L. A. Coldren, S. W. Corzine, M. L. Mašanović, <i>Diode Lasers and Photonic Integrated Circuits</i>, 2nd ed., Wiley (2012).</p>
+<p>[2] J.-F. Lee, D.-K. Sun, Z. J. Cendes, IEEE Trans. Microwave Theory Tech. 39, 1262 (1991); J. Jin, <i>The Finite Element Method in Electromagnetics</i>, 3rd ed., Wiley (2014).</p>
+<p>[3] W. C. Chew, W. H. Weedon, Microwave Opt. Technol. Lett. 7, 599 (1994).</p>
 <p>Each index model, doping-absorption model and gain curve lists its own reference: see the Materials tab, the layer editor and the Gain &amp; Current tab. Each template lists its papers in Design Notes. The engine and interface are adapted from <a href="https://github.com/dfeezell/GAMMA-VCSEL" target="_blank" rel="noopener">GAMMA-VCSEL</a>.</p>
     </div></div>
   </section>
@@ -220,5 +254,6 @@
 <script src="web/stackviz.js"></script>
 <script src="web/editor.js"></script>
 <script src="web/active.js"></script>
+<script src="web/ridge.js"></script>
 </body>
 </html>

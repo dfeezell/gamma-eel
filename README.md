@@ -3,9 +3,9 @@
 Design tool for edge-emitting lasers, the companion of [GAMMA-VCSEL](https://github.com/dfeezell/GAMMA-VCSEL). The physics is Python
 (`eel_sim`, only numpy) and runs in the browser through Pyodide. InP-based lasers come first.
 
-**This version (stage 1)** solves one layer stack in a Fabry-Perot cavity: TE and TM modes with loss, gain and substrate leakage,
+**This version** solves one layer stack in a Fabry-Perot cavity, and the two-dimensional mode of a ridge etched into it: TE and TM modes with loss, gain and substrate leakage,
 confinement factor, losses by layer, threshold gain, efficiency, threshold current from a gain curve, output power and a first-order
-modulation estimate. It does not solve the lateral direction, the far field, gratings, passive sections, current flow or heat.
+modulation estimate. It does not solve buried heterostructures, the far field, gratings, passive sections, current flow or heat.
 `HANDOFF.md` is the original plan, with the stages that follow.
 
 ## Run it
@@ -19,6 +19,8 @@ modulation estimate. It does not solve the lateral direction, the far field, gra
 | Path | What it is |
 |---|---|
 | `eel_sim/slab.py` | Modes of the stack: exact transfer matrices, complex n_eff |
+| `eel_sim/ridge.py` | Ridge cross-section: geometry, mesh, choice of mode, threshold |
+| `eel_sim/fem2d.py` | Full-vector finite-element modes of a cross-section, with its own direct solver (numpy only) |
 | `eel_sim/fabry_perot.py` | Threshold, efficiency, loss by layer, group index, warnings |
 | `eel_sim/gain.py` | Gain curves, threshold current, modulation (Coldren, Tables 4.4 and 4.5, Ch. 5) |
 | `eel_sim/materials.py`, `_tables.py`, `fca.py` | Index and doping-absorption database with references, from GAMMA-VCSEL |
@@ -146,6 +148,25 @@ of these. Its authors calculate that most holes stay in the p-side well, which i
 InP template, 1.31 µm superlattice, against Babichev et al. (2024): threshold 1.38 kA/cm² here and about 1.4 measured, external efficiency 0.35
 and 0.37, at 1 mm. The gain curve, loss and efficiency come from the same lasers, so this is a consistency check.
 
+## Ridge (2D)
+
+The solver finds all field components with third-order edge elements on a mesh whose lines follow the ridge's walls, so a tilted wall is
+exact and not a staircase. Perfectly matched layers absorb the light that leaks sideways or into the substrate.
+
+| Test | This tool | Reference |
+|---|---|---|
+| Rib waveguide, TE and TM, etch 300, 500 and 800 nm | n_eff within 1.5 × 10⁻⁴ | Ivanova, Stoffer and Hammer (2013), read from plots |
+| Ridge with one tilted wall (polarization converter), first mode | 3.2226 | 3.2225 and 3.2223, same paper |
+| 12 µm wide GaN ridge | the one-dimensional mode, leakage included | `slab.py` |
+| Symmetric ridge solved whole or as a half | same n_eff | itself |
+| Finer mesh (InP and GaN templates, 3 and 2 µm ridges) | n_eff and Γ unchanged to 6 and 4 digits | itself |
+
+The benchmarks are other calculations. No measured ridge laser has been compared yet.
+
+Limits: the wells are pumped evenly inside the ridge, or under its foot when the etch stops above them, and nowhere else. Current spreading,
+heat, and extra scattering at the walls are not calculated, so narrow ridges in particular will need more current than the tool says. Unpumped wells are lossless
+unless an absorption is entered. Facet reflectances left blank are plane-wave values.
+
 ## References
 
 Coldren: L. A. Coldren, S. W. Corzine, M. L. Mašanović, *Diode Lasers and Photonic Integrated Circuits*, 2nd ed., Wiley (2012).
@@ -167,3 +188,9 @@ H. Y. Ryu et al., Appl. Phys. Lett. 93, 011105 (2008); Appl. Phys. Lett. 89, 031
 G. Muzioł et al., Acta Phys. Pol. A 122, 1031 (2012).
 
 A. Babichev et al., arXiv:2408.02469 (2024).
+
+O. V. Ivanova, R. Stoffer, M. Hammer, arXiv:1307.1315 (2013): rib waveguide and polarization converter.
+
+J.-F. Lee, D.-K. Sun, Z. J. Cendes, IEEE Trans. Microwave Theory Tech. 39, 1262 (1991); J. Jin, *The Finite Element Method in Electromagnetics*, 3rd ed., Wiley (2014).
+
+W. C. Chew, W. H. Weedon, Microwave Opt. Technol. Lett. 7, 599 (1994): absorbing layers as complex coordinates.

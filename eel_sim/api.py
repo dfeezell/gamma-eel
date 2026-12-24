@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from . import design, export, fabry_perot, fca, gain, materials
+from . import design, export, fabry_perot, fca, gain, materials, ridge
 from .structure import Structure
 
 
@@ -166,6 +166,28 @@ def run_analysis(design_json):
         r["warnings"] = warns + r["warnings"]
         r["n_eff_imag"], r["n_eff"] = r["n_eff"].imag, r["n_eff"].real
         return ok({"results": r, "field": {"z": m.z, "I": np.abs(m.u) ** 2, "n": m.n.real}})
+    except Exception as e:
+        return fail(e)
+
+
+def ridge_outline(design_json):
+    """The ridge cross-section as polygons, for the drawing."""
+    try:
+        s = _structure(design_json)
+        g = ridge.Ridge(s)
+        return ok({"outline": g.outline(), "settings": {k: v for k, v in g.r.items() if k != "enabled"}})
+    except Exception as e:
+        return fail(e)
+
+
+def run_ridge(design_json):
+    """Two-dimensional mode of the ridge, its threshold, and |E|^2 on a grid."""
+    try:
+        s = _structure(design_json)
+        warns = check_design(s)
+        r, f, o = ridge.analyze(s)
+        r["warnings"] = warns + r["warnings"]
+        return ok({"results": r, "field": {"x": f["x"], "z": f["z"], "I": np.round(f["I"], 6)}, "outline": o})
     except Exception as e:
         return fail(e)
 

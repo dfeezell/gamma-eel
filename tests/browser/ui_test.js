@@ -41,6 +41,19 @@ const { chromium } = require("playwright"); const fs = require("fs"), path = req
   await pg.setInputFiles("#file-input", f); await settle(); assert(Math.abs((await R()).g_th - before.g_th) < 1e-9);
   for (const c of ["structure", "index_profile", "field", "results", "gain"]) { const x = await act("csv-" + c); await x.saveAs("/tmp/_eel.csv"); const t = fs.readFileSync("/tmp/_eel.csv", "utf8"); assert(t.split("\n").length > 5 && !/undefined|NaN/.test(t), c); }
   await act("tpl-gan_405nm_kawaguchi2016"); await settle(); r = await R(); assert(r.leaky && r.warnings.length); await tab("results"); await shot("6-gan");
+  // ridge: off by default, drawn on every edit, solved on request, saved with the design
+  await act("tpl-inp_1550nm_6qw_ucsb1999"); await settle(); await tab("ridge"); await shot("9-ridge-off");
+  const box = async (sel) => { await pg.click(sel); await settle(); };
+  await box("#rg-on"); await set("#rg-width", 3); await set("#rg-al", 80); await shot("9-ridge-drawn");
+  const t1 = Date.now(); await pg.click("#rg-run"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !BUSY.n, null, { timeout: 120000 }); await pg.waitForTimeout(300);
+  console.log("ridge solved in", Date.now() - t1, "ms");
+  const q = await pg.evaluate(() => ({ err: RG.error, r: RG.data && RG.data.results })); assert.equal(q.err, "");
+  assert(q.r.lateral_mode === 0 && q.r.n_eff < q.r.slab_n_eff && q.r.gamma > 0.05 && q.r.gamma < 0.09); await shot("9-ridge-solved");
+  await pg.evaluate(() => { document.querySelector("#rg-out").scrollIntoView(); }); await shot("9-ridge-table");
+  await pg.setViewportSize({ width: 900, height: 800 }); await settle(); await shot("9-ridge-narrow"); await pg.setViewportSize({ width: 1500, height: 900 });
+  const rd = await act("save"); await rd.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 3);
+  await act("new-blank"); await settle(); assert(!(await pg.isChecked("#rg-on")));
+  await pg.setInputFiles("#file-input", f); await settle(); await tab("ridge"); assert(await pg.isChecked("#rg-on")); assert.equal(await pg.inputValue("#rg-al"), "80");
   for (const t of ["layers", "materials", "notes", "about"]) { await tab(t); await shot("7-" + t); }
   await tab("field"); await pg.setViewportSize({ width: 900, height: 800 }); await settle(); await shot("8-narrow");
   assert.deepEqual(errors, []); console.log("browser checks passed"); await br.close();

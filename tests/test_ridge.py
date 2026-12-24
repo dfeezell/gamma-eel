@@ -1,0 +1,126 @@
+"""The two-dimensional ridge solver against published waveguides, the one-dimensional solver and its own identities."""
+import json
+import pathlib
+
+import numpy as np
+import pytest
+
+from eel_sim import design, fabry_perot as fp, ridge
+from eel_sim.structure import Structure
+
+EX = pathlib.Path(__file__).resolve().parents[1] / "examples"
+BARE = {"insulator": None, "metals": []}
+
+
+def layer(name, n, d, active=False, alpha=0.0):
+    return {"kind": "layer", "name": name, "material": "Generic", "index_mode": "fixed", "n_real": n, "thickness": d, "absorption": alpha,
+            "layer_type": "active" if active else "undoped"}
+
+
+def guide(layers, substrate, lam, pol="TE", **settings):
+    d = {"name": "test", "design_wavelength": lam, "top": layer("Air", 1.0, 0), "substrate": layer("Substrate", substrate, 0), "stack": layers,
+         "cavity": {"polarization": pol, "length_um": 1000, "R1": 0.3, "R2": 0.3, "eta_i": 0.8}, "ridge": {**BARE, **settings}}
+    return d
+
+
+def solve(d, **k):
+    return ridge.analyze(Structure.from_dict(d), grid=(21, 21), **k)[0]
+
+
+@pytest.mark.parametrize("etch, te, tm", [(300, 3.4141, 3.4125), (500, 3.4131, 3.4116), (800, 3.4123, 3.4109)])
+def test_rib_waveguide_benchmark(etch, te, tm):
+    """3 um wide rib, 1 um of n = 3.44 on 3.40, 1.15 um: O. V. Ivanova et al., arXiv:1307.1315, Figs. 10 and 11 (film mode
+    matching), read from the plots to about 1e-4."""
+    for pol, n in (("TE", te), ("TM", tm)):
+        r = solve(guide([layer("Core", 3.44, 1000, True)], 3.40, 1150, pol, width_um=3, etch_nm=etch))
+        assert r["n_eff"] == pytest.approx(n, abs=1.5e-4)
+
+
+def test_ridge_with_one_slanted_wall():
+    """InGaAsP/InP polarization converter with one vertical and one 52 degree wall, same paper, Fig. 13: n_eff 3.2225 (film mode
+    matching, 320 modes) and 3.2223 (the authors' method)."""
+    d = guide([layer("InP", 3.17, 500), layer("InGaAsP", 3.27, 1300, True)], 3.17, 1550, width_um=1.15, etch_nm=1700,
+              angle_left_deg=90, angle_right_deg=52)
+    for pol in ("TE", "TM"):
+        d["cavity"]["polarization"] = pol
+        try:
+            n = max(m["n_eff"] for m in solve(d)["modes"])
+        except ValueError:
+            continue
+        if n > 3.2215:
+            break
+    assert n == pytest.approx(3.2225, abs=2e-4)
+    mirrored = {**d, "ridge": {**d["ridge"], "angle_left_deg": 52, "angle_right_deg": 90}}
+    assert max(m["n_eff"] for m in solve(mirrored)["modes"]) == pytest.approx(n, abs=1e-7)
+
+
+def _gan(**settings):
+    d = design.from_file(json.loads((EX / "gan_405nm_kawaguchi2016.eel.json").read_text("utf-8")))
+    d["ridge"] = {**BARE, **settings}
+    return d
+
+
+def test_wide_ridge_is_the_one_dimensional_laser():
+    d = _gan(width_um=20, etch_nm=640)
+    a, b = fp.analyze(Structure.from_dict(d)), solve(d)
+    assert b["n_eff"] == pytest.approx(a["n_eff"].real, abs=3e-5)
+    assert b["gamma"] == pytest.approx(a["gamma"], rel=0.005)
+    assert b["alpha_leakage"] == pytest.approx(a["alpha_leakage"], rel=0.01)        # leakage into the GaN substrate
+    assert b["n_g"] == pytest.approx(a["n_g"], rel=1e-3)
+
+
+def test_both_walls_solved_together_or_by_symmetry():
+    a = solve(_gan(width_um=2, etch_nm=640, angle_left_deg=75))
+    b = solve(_gan(width_um=2, etch_nm=640, angle_left_deg=75, angle_right_deg=75.00001))
+    for k in ("n_eff", "gamma", "alpha_leakage"):
+        assert a[k] == pytest.approx(b[k], rel=1e-4)
+
+
+def test_gain_loss_and_metal():
+    """Gamma is the derivative of the modal gain, and Poynting's theorem accounts for all loss of a bound mode."""
+    lay = lambda a: [layer("Clad", 3.17, 1500, alpha=20), layer("Core", 3.35, 300, True, alpha=a), layer("Lower", 3.17, 3000, alpha=5)]
+    kw = dict(width_um=2, etch_nm=1400, angle_left_deg=80, insulator={"material": "SiO2", "thickness_nm": 150}, metals=[{"material": "Au", "thickness_nm": 200}],
+              opening_um=1.0)
+    r = [solve(guide(lay(a), 3.17, 1550, **kw)) for a in (0, 10)]
+    assert abs(r[0]["alpha_leakage"]) < 0.02 * r[0]["alpha_i"]
+    assert r[1]["alpha_i"] - r[0]["alpha_i"] == pytest.approx(10 * (r[0]["gamma"] + r[0]["gamma"] / r[0]["overlap_pumped"] * r[0]["overlap_idle"]), rel=1e-3)
+    assert sum(x["alpha_cm"] for x in r[0]["layers"]) == pytest.approx(r[0]["alpha_absorption"])
+    assert next(x for x in r[0]["layers"] if x["name"] == "Au")["alpha_cm"] > 0
+
+
+def test_geometry():
+    s = lambda **k: ridge.Ridge(Structure.from_dict(_gan(**{"etch_nm": 600, **k})))
+    g = s(width_um=2, angle_left_deg=60)
+    assert g.floor_width == pytest.approx(2000 + 2 * 600 / np.tan(np.radians(60)))
+    g = s(width_um=2, width_at="floor", angle_left_deg=60)
+    assert g.floor_width == pytest.approx(2000) and g.pumped_width() == pytest.approx(2000)
+    assert s(width_um=2, angle_left_deg=100).floor_width < 2000                    # undercut
+    # the insulator is as thick across a tilted wall as on the floor
+    g = s(width_um=2, angle_left_deg=60, insulator={"material": "SiO2", "thickness_nm": 200})
+    assert (g.wall(1, -300, 200) - g.wall(1, -300)) * np.sin(np.radians(60)) == pytest.approx(200)
+    for bad in (dict(width_um=-1), dict(width_um=2, etch_nm=1e5), dict(width_um=0.3, width_at="floor", angle_left_deg=45), dict(width_um=2, angle_left_deg=5)):
+        with pytest.raises(ValueError):
+            s(**bad)
+
+
+def test_contact_opening():
+    s = lambda **k: ridge.Ridge(Structure.from_dict(_gan(**{"etch_nm": 600, "width_um": 2, **k})))
+    ti, au = {"material": "Ti", "thickness_nm": 20}, {"material": "Au", "thickness_nm": 300}
+    ox = {"material": "SiO2", "thickness_nm": 200}
+    # titanium keeps its thickness on the contact, and gold fills the rest
+    g = s(insulator=ox, metals=[ti, au])
+    assert [g.in_opening(z) for z in (10, 30, 210, 500)] == [2, 3, 3, 3]
+    assert [(p["name"], max(p["z"]) - min(p["z"])) for p in g.outline()["polygons"] if p.get("fill")] == [("Ti", 20), ("Au", 500)]
+    assert s(insulator=ox, metals=[]).in_opening(10) == 2                           # nothing but the outside
+    # the edge of an opening must not make a second column next to one that is there already
+    for w in np.linspace(0.05, 2.0, 60):
+        X = s(insulator=ox, metals=[ti, au], angle_left_deg=78, opening_um=w).mesh(2.5)[0]
+        assert np.diff(X.real, axis=1).min() > 0.1
+
+
+def test_ridge_is_saved_with_the_design():
+    d = design.from_file(json.loads((EX / "inp_1550nm_6qw_ucsb1999.eel.json").read_text()))
+    assert design.to_file(d)["version"] == 2                                        # designs without a ridge keep the older format
+    d["ridge"] = {"enabled": True, "width_um": 3, "angle_left_deg": 80}
+    f = json.loads(json.dumps(design.to_file(d)))
+    assert f["version"] == 3 and design.from_file(f)["ridge"] == d["ridge"]

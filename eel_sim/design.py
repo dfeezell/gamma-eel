@@ -1,13 +1,14 @@
-"""The saved design file (.eel.json, format "gamma-eel", version 2).
+"""The saved design file (.eel.json, format "gamma-eel", version 2, or 3 when it holds a ridge).
 
-    cross_sections: [{name, substrate, regions: [{name, width_um, top, stack}]}]     regions from left to right
+    cross_sections: [{name, substrate, regions: [{name, width_um, top, stack}], ridge}]     regions from left to right
+                    ridge (version 3): etch, wall, insulator and metal settings, see ridge.py
     sections:       [{name, role, length_um, cross_section}]                          along the laser axis
     facets:         {R1, R2}                    null = plane-wave reflectance of the mode index
-    laser:          {eta_i, polarization, mode, alpha_extra_cm}
+    laser:          {eta_i, polarization, mode, lateral_mode, alpha_extra_cm}
     active_region:  gain curve settings (gain.report)
 
-A broad-area Fabry-Perot laser is one region in one section, which is all that is solved today. A ridge will have three
-regions (etched, ridge, etched) and an SGDBR several sections. Such files are refused, not misread.
+A Fabry-Perot laser is one region in one section, which is all that is solved today. A ridge is that region, etched. An
+SGDBR will have several sections. Such files are refused, not misread, and older programs refuse version 3.
 """
 from __future__ import annotations
 
@@ -25,8 +26,11 @@ def to_file(d):
                               "regions": [{"name": "Stripe", "width_um": c.get("width_um"), "top": d["top"], "stack": d["stack"]}]}]
     out["sections"] = [{"name": "Gain section", "role": "gain", "length_um": c.get("length_um"), "cross_section": 0}]
     out["facets"] = {"R1": c.get("R1"), "R2": c.get("R2")}
-    out["laser"] = {k: c[k] for k in ("eta_i", "polarization", "mode", "alpha_extra_cm") if k in c}
+    out["laser"] = {k: c[k] for k in ("eta_i", "polarization", "mode", "lateral_mode", "alpha_extra_cm") if k in c}
     out["active_region"] = d.get("active_region") or {}
+    if d.get("ridge"):
+        out["version"] = 3
+        out["cross_sections"][0]["ridge"] = d["ridge"]
     return out
 
 
@@ -38,8 +42,8 @@ def from_file(f):
         return {k: v for k, v in f.items() if k not in ("format", "version")}
     if f.get("format") != "gamma-eel":
         raise ValueError("This is not a GAMMA-EEL design file.")
-    if int(f.get("version", 0)) != 2:
-        raise ValueError(f"This file is version {f.get('version')}; this program reads version 2. Update the program to open it.")
+    if int(f.get("version", 0)) not in (2, 3):
+        raise ValueError(f"This file is version {f.get('version')}; this program reads versions 2 and 3. Update the program to open it.")
     xs, secs = f.get("cross_sections") or [], f.get("sections") or []
     if len(xs) != 1 or len(secs) != 1 or len(xs[0].get("regions") or []) != 1 or secs[0].get("role") != "gain":
         raise ValueError("This design has several lateral regions or sections along the axis. This version solves one stack in one gain section.")
@@ -47,4 +51,6 @@ def from_file(f):
     cav.update(f.get("facets") or {}, width_um=r.get("width_um"), length_um=secs[0].get("length_um"))
     out = {k: f[k] for k in _TOP if k in f}
     out.update(top=r["top"], stack=r["stack"], substrate=xs[0]["substrate"], cavity=cav, active_region=f.get("active_region") or {})
+    if xs[0].get("ridge"):
+        out["ridge"] = xs[0]["ridge"]
     return out

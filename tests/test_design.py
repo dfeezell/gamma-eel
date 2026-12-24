@@ -32,7 +32,7 @@ def test_starter_file_still_opens():
 def test_designs_this_version_cannot_solve_are_refused():
     for change in (lambda f: f["sections"].append({"name": "Mirror", "role": "grating", "length_um": 100, "cross_section": 0}),
                    lambda f: f["cross_sections"][0]["regions"].append(f["cross_sections"][0]["regions"][0]),
-                   lambda f: f.update(version=3), lambda f: f.update(format="vcsel-sim")):
+                   lambda f: f.update(version=4), lambda f: f.update(format="vcsel-sim")):
         f = json.loads(json.dumps(INP))
         change(f)
         with pytest.raises(ValueError):

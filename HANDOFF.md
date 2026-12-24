@@ -34,7 +34,7 @@ repository unchanged; read it for reference (https://github.com/dfeezell/GAMMA-V
 1e-9), TE modal gain = (n_a/n_eff) × overlap, leakage = outward flux, Coldren Table 5.1 in-plane laser (g_th, N_th,
 J_th, I_th, τ_p, f_R, K), Coldren Example 4.7 (24 mA), and spot values of the ported materials.
 
-The stack is solved in one dimension only. Nothing here handles the ridge, the lateral mode, gratings, current flow or heat.
+See the README for the later checks. Nothing here handles gratings, current flow or heat.
 
 ## Traps when reusing VCSEL parts
 
@@ -61,6 +61,12 @@ The stack is solved in one dimension only. Nothing here handles the ridge, the l
 GaN with n = 2.528, 405 nm and 0.8. As entered the model gives 7.3 cm⁻¹ of substrate leakage, more than the 2.5 cm⁻¹ of internal loss
 the paper reports, and 0.03 cm⁻¹ if the n-cladding were 2 µm. So it is a solver example, not a validation, until the
 substrate side is known. Ask Danny for the original paper (Kawaguchi et al., Proc. SPIE 9748, 974818 (2016)).
+
+## Status, 2026-12-24
+
+Stage 1 is done and stage 2's ridge is in `eel_sim/ridge.py` and `fem2d.py`: full-vector finite elements with an own numpy solver, so SciPy is not
+needed. The effective-index method only sets where the solver starts. Next: buried heterostructure on the same solver, then a published measured ridge laser and
+buried laser. Danny also wants to come back to how far the 1D version can be trusted.
 
 ## Where it is going
 
