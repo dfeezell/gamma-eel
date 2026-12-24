@@ -202,3 +202,48 @@ def test_no_side_current_when_the_wells_are_etched_away():
     a, b = (solve(narrow(etch_nm=760, spreading=on, antiguiding=False)) for on in (True, False))
     assert "side" not in a and a["g_th"] == pytest.approx(b["g_th"], rel=2e-3)
     assert a["active_model"]["threshold"]["I_th_mA"] == pytest.approx(b["active_model"]["threshold"]["I_th_mA"], rel=2e-3)
+
+
+def buried(**settings):
+    d = design.from_file(json.loads((EX / "inp_1550nm_6qw_ucsb1999.eel.json").read_text()))
+    d["ridge"] = {"kind": "buried", "width_at": "active", "width_um": 1.5, **settings}
+    return d
+
+
+@pytest.mark.parametrize("pol, published", [("TE", (3.260576, 2.988327)), ("TM", (3.205623, 2.990338))])
+def test_buried_waveguide_against_published_finite_elements(pol, published):
+    """Core of 1.0 x 0.6 um and index 3.5 inside SiO2 (1.444), 1550 nm: COMSOL values in Table 2 of arXiv:2604.12014."""
+    layer = lambda n, t, typ="undoped": dict(name="x", material="Generic", index_mode="fixed", n_real=n, thickness=t, thickness_unit="nm", layer_type=typ)
+    d = buried(width_um=1.0, cover_nm=2000, etch_nm=2600, metals=[], fill={"material": "SiO2"})
+    d.update(top=layer(1.0, 0), stack=[layer(1.444, 2000), layer(3.5, 600, "active"), layer(1.444, 2000)], substrate=layer(1.444, 0), design_wavelength=1550)
+    d["cavity"]["polarization"] = pol
+    out = ridge.analyze(Structure.from_dict(d), grid=(5, 5), refine=2, every=True)
+    assert [r["n_eff"] for r, _, _ in out[:2]] == pytest.approx(published, abs=1e-4)
+
+
+def test_wide_buried_mesa_is_the_slab():
+    from eel_sim import fabry_perot
+    d = buried(width_um=12)
+    r, s = solve(d), fabry_perot.analyze(Structure.from_dict(d))
+    assert abs(r["n_eff"] - s["n_eff"].real) < 1e-3 and r["gamma"] == pytest.approx(s["gamma"], rel=2e-3)
+    assert abs(r["alpha_leakage"]) < 1e-3
+
+
+def test_buried_mesa_details():
+    a, b = solve(buried(angle_left_deg=75)), solve(buried(angle_left_deg=75, angle_right_deg=75.001))
+    assert a["n_eff"] == pytest.approx(b["n_eff"], abs=2e-6)                      # half and whole cross-section
+    pn = solve(buried(fill={"material": "InP", "blocking": "pn", "lower_nm": 700, "doping": 1e18}))
+    assert [L["name"] for L in pn["layers"] if L["kind"] == "regrown"] == ["p-type blocking layer", "n-type blocking layer"]
+    assert pn["alpha_absorption"] > solve(buried())["alpha_absorption"] + 0.5
+    assert solve(buried(spreading=True))["g_th"] == pytest.approx(solve(buried())["g_th"])
+    with pytest.raises(ValueError, match="must hold all the wells"):
+        ridge.Ridge(Structure.from_dict(buried(cover_nm=3000)))
+
+
+def test_buried_template_against_coated_lasers():
+    """Tsang et al., Appl. Phys. Lett. 59, 3084 (1991): the curve is fitted to uncoated lasers; one facet at 85% is not in the fit (6.2 mA)."""
+    d = design.from_file(json.loads((EX / "inp_1300nm_8qw_buried_att1991.eel.json").read_text()))
+    d["cavity"].update(R2=0.85)
+    r = solve(d)
+    assert r["alpha_i"] == pytest.approx(11.5, abs=0.1)
+    assert r["active_model"]["threshold"]["I_th_mA"] == pytest.approx(6.2, rel=0.1)

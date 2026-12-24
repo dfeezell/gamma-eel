@@ -1,4 +1,4 @@
-"""Ridge laser cross-section: geometry, mesh, two-dimensional mode, threshold.
+"""Ridge and buried-heterostructure cross-sections: geometry, mesh, two-dimensional mode, threshold.
 
 The stack is etched to a flat floor on both sides of a ridge. Each wall has its own angle, measured from the floor inside the
 ridge: 90 degrees is vertical, less is wider at the base, more is undercut. An insulator of uniform thickness (measured at
@@ -8,10 +8,18 @@ uniform thickness follow. In the opening they start on the semiconductor, and th
     enabled, width_um, width_at ("top" | "floor"), etch_nm, angle_left_deg, angle_right_deg (None = same as left),
     insulator {material, x, y, thickness_nm}, opening_um, metals [{material, thickness_nm}] from the semiconductor outward,
     outside (material), unpumped_alpha_cm, cladding_nm,
-    spreading, spread_um, spread_gain, antiguiding, antiguiding_factor, alpha0_cm
+    spreading, spread_um, spread_gain, antiguiding, antiguiding_factor, alpha0_cm,
+    kind ("ridge" | "buried"), cover_nm, fill {material, blocking ("si" | "pn"), lower_nm, doping}
 
 Some designs have a semi-infinite semiconductor on top. A ridge needs a surface, so that medium becomes a layer cladding_nm
 thick. The etch depth is measured from the surface; None = 85% of the way to the first well.
+
+Buried heterostructure (kind = "buried"): the stack is etched to a mesa that is narrow enough to hold the light, and another
+semiconductor is regrown beside it. The layers from the surface down to cover_nm are grown over everything afterwards, so they
+have no side walls and the surface is flat. width_at = "active" sets the width at the middle of the wells. The regrown material
+is semi-insulating ("si", no doping absorption) or a blocking junction ("pn": p-type up to lower_nm above the mesa's foot, n-type
+above). Metals lie flat on the surface; there is no insulator. All current is taken to pass through the wells in the mesa.
+Blank etch_nm: 500 nm below the last well. Blank cover_nm: 300 nm above the first well.
 
 The pumped wells are those inside the ridge, or under its foot when the etch stops above them. Wells beyond the foot get
 neither gain nor loss, unless unpumped_alpha_cm gives them an absorption.
@@ -41,7 +49,8 @@ from .structure import Layer, Structure
 DEFAULTS = {"enabled": True, "width_um": 3.0, "width_at": "top", "etch_nm": None, "angle_left_deg": 90.0, "angle_right_deg": None,
             "insulator": {"material": "SiO2", "thickness_nm": 200.0}, "opening_um": None,
             "metals": [{"material": "Ti", "thickness_nm": 20.0}, {"material": "Au", "thickness_nm": 300.0}], "outside": "Air", "unpumped_alpha_cm": 0.0, "cladding_nm": 1500.0,
-            "spreading": False, "spread_um": 1.0, "spread_gain": 0.5, "antiguiding": False, "antiguiding_factor": 4.0, "alpha0_cm": None}
+            "spreading": False, "spread_um": 1.0, "spread_gain": 0.5, "antiguiding": False, "antiguiding_factor": 4.0, "alpha0_cm": None,
+            "kind": "ridge", "cover_nm": None, "fill": {"material": "InP", "blocking": "si", "lower_nm": 700.0, "doping": 1e18}}
 
 
 def _num(v, name, lo=None, hi=None, strict=False):
@@ -76,10 +85,28 @@ class Ridge:
         self.epi = float(self.d.sum())
         self.iface = -np.concatenate([[0.0], np.cumsum(self.d)])            # top face of each layer, then the substrate
         first = next((self.iface[j] for j, f in enumerate(self.flat) if f.layer.is_active), -self.epi)
+        last = min((self.iface[j + 1] for j, f in enumerate(self.flat) if f.layer.is_active), default=-self.epi)
+        self.buried = r["kind"] == "buried"
         if r["etch_nm"] in (None, ""):
-            r["etch_nm"] = max(round(-0.85 * first, -1), 10.0)
+            r["etch_nm"] = round(500 - last, -1) if self.buried else max(round(-0.85 * first, -1), 10.0)
         self.etch = _num(r["etch_nm"], "The etch depth", 0, strict=True)
-        if self.etch > self.epi + 1e-6:
+        self.cover, self.fills = 0.0, []                                    # depth of the mesa's top; what is regrown beside it
+        if self.buried:
+            if r["cover_nm"] in (None, ""):
+                r["cover_nm"] = max(round(-first - 300, -1), 0.0)
+            self.cover = _num(r["cover_nm"], "The depth of the mesa's top", 0)
+            if self.cover > -first + 1e-6 or self.etch < -last - 1e-6:
+                raise ValueError(f"The mesa must hold all the wells: its top at most {-first:.4g} nm and its foot at least {-last:.4g} nm below the surface.")
+            q = {**DEFAULTS["fill"], **(r["fill"] or {})}
+            dop = _num(q["doping"] or 0, "The doping of the blocking layers", 0)
+            side = lambda name, typ: Layer(name=name, material=q["material"], layer_type=typ, doping=dop, absorption_mode="doping")
+            top, foot = -self.cover, -self.etch
+            if q["blocking"] == "pn":
+                mid = min(foot + _num(q["lower_nm"], "The thickness of the lower blocking layer", 0), top)
+                self.fills = [(a, b, L) for a, b, L in ((foot, mid, side("p-type blocking layer", "p-type")), (mid, top, side("n-type blocking layer", "n-type"))) if b > a]
+            else:
+                self.fills = [(foot, top, Layer(name=f"Regrown {q['material']}", material=q["material"]))]
+        elif self.etch > self.epi + 1e-6:
             raise ValueError(f"The etch depth ({self.etch:g} nm) is more than the layers' total thickness ({self.epi:.4g} nm).")
         aL = _num(r["angle_left_deg"], "The left wall angle", 30, 135)
         aR = aL if r["angle_right_deg"] in (None, "") else _num(r["angle_right_deg"], "The right wall angle", 30, 135)
@@ -87,10 +114,12 @@ class Ridge:
         self.cot = tuple(0.0 if a == 90 else 1 / math.tan(math.radians(a)) for a in (aL, aR))
         self.sin = tuple(math.sin(math.radians(a)) for a in (aL, aR))
         w = 1000 * _num(r["width_um"], "The ridge width", 0, strict=True)
-        self.w_top = w - (self.etch * sum(self.cot) if r["width_at"] == "floor" else 0.0)
-        if min(self.w_top, self.w_top + self.etch * sum(self.cot)) < 50:
-            raise ValueError("With these wall angles the ridge all but closes to a point. Make it wider, shallower or steeper.")
-        ins = r["insulator"] or {}
+        at = {"floor": self.etch, "active": -0.5 * (first + last)}.get(r["width_at"], self.cover)
+        high = self.etch - self.cover
+        self.w_top = w - (at - self.cover) * sum(self.cot)
+        if min(self.w_top, self.w_top + high * sum(self.cot)) < 50:
+            raise ValueError(f"With these wall angles the {'mesa' if self.buried else 'ridge'} all but closes to a point. Make it wider, shallower or steeper.")
+        ins = {} if self.buried else r["insulator"] or {}
         self.t_ins = _num(ins.get("thickness_nm") or 0, "The insulator thickness", 0)
         self.films = [dict(ins, thickness_nm=self.t_ins, kind="insulator")] if self.t_ins else []
         for m in r["metals"] or []:
@@ -102,7 +131,7 @@ class Ridge:
         o = self.w_top if o in (None, "") else 1000 * _num(o, "The contact opening", 0)
         self.opening = min(o, self.w_top) if self.t_ins else 0.0
         self.symmetric = aL == aR
-        self.spread = 1000 * _num(r["spread_um"], "The spreading width", 0, 100) if r["spreading"] else 0.0
+        self.spread = 1000 * _num(r["spread_um"], "The spreading width", 0, 100) if r["spreading"] and not self.buried else 0.0
         self.spread_gain = _num(r["spread_gain"], "The gain beside the ridge", 0, 1) if self.spread else 0.0
         self.R = _num(r["antiguiding_factor"], "The antiguiding factor", 0, 50) if r["antiguiding"] else 0.0
         self.alpha0 = self._alpha0() if self.R else 0.0
@@ -120,6 +149,8 @@ class Ridge:
 
     # ---- walls: x of the surface (film = 0) or of a film face at height z
     def wall(self, side, z, c=0.0):
+        if self.buried:                                             # upright lines above and below the mesa
+            z, c = min(max(z, -self.etch), -self.cover) + self.cover, 0.0
         z = min(max(z, -self.etch), c)                              # above its own corner a face line just goes straight up
         out = self.w_top / 2 - z * self.cot[side] + c / self.sin[side]
         return -out if side == 0 else out
@@ -136,10 +167,10 @@ class Ridge:
     def film_index(self, lat, z):
         """Which medium a point is in: 0 semiconductor, 1.. films, len(films) + 1 outside. lat: 0 inside the walls, k between film
         faces k-1 and k, len(films) + 1 beyond."""
-        if z < -self.etch:
+        if z < -self.etch or self.buried and z < 0:
             return 0
         up = lambda h: 0 if h <= 0 else int(np.searchsorted(self.c[1:], h)) + 1
-        return max(min(lat, up(z + self.etch)), up(z))
+        return up(z) if self.buried else max(min(lat, up(z + self.etch)), up(z))
 
     def in_opening(self, z):
         """Which film fills the contact opening at height z above the ridge's top: the metals in order, the last one up to the flat
@@ -153,6 +184,8 @@ class Ridge:
         X = 1000 * half_um if half_um else max(self.floor_width, self.w_top) / 2 + self.c[-1] * 1.5 + max(1000.0, 0.25 * self.w_top)
         b = below_nm or max(500.0, 0.25 * self.epi)
         zf, poly = -self.etch, []
+        if self.buried:
+            return self._buried_outline(X, b)
         for j, f in enumerate(self.flat):
             t, u = self.iface[j], self.iface[j + 1]
             if t > zf:
@@ -185,10 +218,31 @@ class Ridge:
         return {"polygons": poly, "half_nm": X, "z_top": float(self.c[-1]), "z_bottom": -self.epi - b, "etch_nm": self.etch, "epi_nm": self.epi, "capped": self.cap, "w_top_um": self.w_top / 1000,
                 "w_floor_um": self.floor_width / 1000, "w_pumped_um": self.pumped_width() / 1000}
 
+    def _buried_outline(self, X, b):
+        z1, z0, poly = -self.cover, -self.etch, []
+        rows = [(self.iface[j], self.iface[j + 1], {"kind": "layer", "node": f.node - self.cap, "name": f.src.name, "active": bool(f.layer.is_active)})
+                for j, f in enumerate(self.flat)]
+        below = min(-self.epi, z0) - b
+        rows.append((-self.epi, below, {"kind": "substrate", "node": -1, "name": self.s.substrate.name}))
+        for t, u, what in rows:
+            for hi, lo in ((t, max(u, z1)), (min(t, z1), max(u, z0)), (min(t, z0), u)):
+                if hi - lo < 1e-9:
+                    continue
+                inside = z0 - 1e-9 <= lo and hi <= z1 + 1e-9
+                x = [self.wall(0, hi), self.wall(1, hi), self.wall(1, lo), self.wall(0, lo)] if inside else [-X, X, X, -X]
+                poly.append({**what, "x": x, "z": [hi, hi, lo, lo]})
+        for lo, hi, L in self.fills:
+            for side, e in ((0, -X), (1, X)):
+                poly.append({"kind": "regrown", "node": None, "name": L.name, "material": L.material, "x": [e, self.wall(side, hi), self.wall(side, lo), e], "z": [hi, hi, lo, lo]})
+        for k, f in enumerate(self.films):
+            poly.append({"kind": f["kind"], "name": f["material"], "x": [-X, X, X, -X], "z": [self.c[k + 1], self.c[k + 1], self.c[k], self.c[k]]})
+        return {"polygons": poly, "half_nm": X, "z_top": float(self.c[-1]), "z_bottom": below, "etch_nm": self.etch, "cover_nm": self.cover, "epi_nm": max(self.epi, self.etch),
+                "capped": self.cap, "w_top_um": self.w_top / 1000, "w_floor_um": self.floor_width / 1000, "w_pumped_um": self.pumped_width() / 1000}
+
     # ---- indices
     def indices(self, lam):
-        """(semiconductor layers and substrate, films and outside) at a wavelength."""
-        semi = fabry_perot._indices(self.s, self.flat, lam)[1:]
+        """(semiconductor layers, substrate and regrown layers; films and outside) at a wavelength."""
+        semi = np.append(fabry_perot._indices(self.s, self.flat, lam)[1:], [complex(L.index(lam)) for _, _, L in self.fills])
         idx = lambda m: complex(np.atleast_1d(materials.index(m["material"], lam, m.get("x") or 0, m.get("y") or 0))[0])
         return semi, np.array([0] + [idx(f) for f in self.films] + [idx({"material": self.r["outside"]})])
 
@@ -200,15 +254,33 @@ class Ridge:
         zf = self.etch
         top = np.concatenate([[0.0], np.cumsum(self.d)])
         left = np.maximum(top[1:] - np.maximum(top[:-1], zf), 0)
-        out = slab.modes(np.concatenate([[film[-1]], film[1:-1][::-1], semi]),
-                         np.concatenate([[f["thickness_nm"] for f in self.films][::-1], left]), self.lam, pol, max_modes=8) if left.sum() > 1 else []
-        below = [m.n_eff.real for m in out if m.n_eff.real < n_mode]
-        n_out = max(below, default=min(semi[-1].real, n_mode - 0.1))
+        nl = len(self.d)
+        below, sub = semi[:nl], semi[nl]
+        if self.buried:                                            # the uncut layers, what is regrown, and the rest below
+            above = np.maximum(np.minimum(top[1:], self.cover) - top[:-1], 0)
+            below = np.concatenate([below, semi[nl + 1:][::-1], below])
+            left = np.concatenate([above, [b - a for a, b, _ in self.fills][::-1], left])
+        k = left > 0
+        out = []
+        if left.sum() > 1:
+            try:
+                out = slab.modes(np.concatenate([[film[-1]], film[1:-1][::-1], below[k], [sub]]),
+                                 np.concatenate([[f["thickness_nm"] for f in self.films][::-1], left[k]]), self.lam, pol, max_modes=8)
+            except ValueError:                                     # beside a mesa only absorbing contact layers may guide light
+                if not self.buried:
+                    raise
+        lower = [m.n_eff.real for m in out if m.n_eff.real < n_mode]
+        n_out = max(lower + [self._open(semi)] if self.buried else lower, default=min(sub.real, n_mode - 0.1))
         self.n_out = n_out                                         # light above this index is held by the ridge
         guess = slab.modes([n_out, n_mode, n_out], [0.5 * (self.w_top + self.floor_width)], self.lam, "TM" if pol == "TE" else "TE")
         n_ridge = guess[0].n_eff.real if guess else n_mode
         q = min([abs(n_ridge ** 2 - m.n_eff.real ** 2) ** 0.5 for m in out], default=1.0)
         return n_ridge, min(max(0.8 * q, 0.02), 0.3)
+
+    def _open(self, semi):
+        """Highest index into which light can escape from a buried mesa: the substrate or the thick material at its sides."""
+        n = len(self.d)
+        return float(max([semi[n].real] + [semi[n + 1 + i].real for i, (a, b, _) in enumerate(self.fills) if b - a > 2 * self.lam / semi[n + 1 + i].real]))
 
     def mesh(self, n_mode, q_side=0.17, refine=1.0):
         """Node coordinates, what fills each cell, and each cell's lateral zone. n_mode: roughly the mode's index; q_side: see
@@ -223,14 +295,14 @@ class Ridge:
         zf, ctop = -self.etch, self.c[-1]
         n_out = film[-1].real
         # rows
-        lev = np.concatenate([self.iface, [zf], self.c, zf + self.c, (self.c[1:-1] - self.c[1]) if self.opening else []])
+        lev = np.concatenate([self.iface, [zf], self.c, [-self.cover] + [b for _, b, _ in self.fills] if self.buried else zf + self.c, (self.c[1:-1] - self.c[1]) if self.opening else []])
         lev = np.unique(np.round(lev, 6))
         lev = lev[np.concatenate([[True], np.diff(lev) > 0.02])]
         z = [lev[0]]
         for a, b in zip(lev[:-1], lev[1:]):
             mid = 0.5 * (a + b)
-            here = [self.film_index(k, mid) for k in (0, K + 1)] + ([self.in_opening(mid)] if self.opening and 0 < mid < ctop else [])
-            if a >= zf and any(self._skin(k, film) for k in here):
+            here = [self.film_index(k, mid) for k in (0, 0 if self.buried else K + 1)] + ([self.in_opening(mid)] if self.opening and 0 < mid < ctop else [])
+            if a >= (0 if self.buried else zf) and any(self._skin(k, film) for k in here):
                 z += list(_metal(a, b, lam, h))
             else:
                 z += list(np.linspace(a, b, max(1, math.ceil((b - a) / h - 1e-6)) + 1)[1:])
@@ -247,7 +319,7 @@ class Ridge:
         inner = inner / half
         far = _outer(lam, None, side_pad, near=near, cap=max(hx, min(side_pad * lam / 5, 4 * h)))
         filmcols = [(k + 1, _metal(self.c[k], self.c[k + 1], lam, h) if self._skin(k + 1, film) else
-                     np.linspace(self.c[k], self.c[k + 1], 1 + max(1, math.ceil((self.c[k + 1] - self.c[k]) / h)))[1:]) for k in range(K)]
+                     np.linspace(self.c[k], self.c[k + 1], 1 + max(1, math.ceil((self.c[k + 1] - self.c[k]) / h)))[1:]) for k in range(0 if self.buried else K)]
 
         def offsets(side):                                                         # of the lines from the wall, and their zones
             p = [(c / self.sin[side], k) for k, cc in filmcols for c in cc]
@@ -281,6 +353,9 @@ class Ridge:
         # what fills each cell: material number and whether its wells are pumped
         zc = 0.5 * (z[1:] + z[:-1])
         layer = np.clip(np.searchsorted(-self.iface, -zc, "right") - 1, 0, len(self.flat))
+        layer = np.repeat(layer[:, None], len(lat), 1)
+        for i, (a, b, _) in enumerate(self.fills):
+            layer[np.ix_((zc > a) & (zc < b), lat != 0)] = len(self.flat) + 1 + i
         fi = np.array([[self.film_index(int(k), v) for k in lat] for v in zc])
         if self.opening:                                                             # the metals (or the outside) fill the contact opening
             xc = np.concatenate([0.5 * (inner[1:] + inner[:-1])] if self.symmetric else [-0.5 * (inner[1:] + inner[:-1])[::-1], 0.5 * (inner[1:] + inner[:-1])])
@@ -289,7 +364,7 @@ class Ridge:
             op[i0:i0 + len(xc)] = np.abs(xc) < fr
             for i in np.flatnonzero((zc > 0) & (zc < (ctop if K > 1 else self.c[1]))):
                 fi[i, op] = self.in_opening(zc[i])
-        code = np.where(fi == 0, layer[:, None], -fi)                               # >= 0 layer (last = substrate), < 0 film
+        code = np.where(fi == 0, layer, -fi)                               # >= 0 layer (last = substrate), < 0 film
         # absorbing layers: the coordinate gains an imaginary part that grows as the cube of the depth. A wave with transverse
         # wavenumber q k0 comes back weaker by exp(-2 q f), so f = 7/q leaves less than 1e-6 of its power.
         def stretch(s, q):
@@ -297,7 +372,7 @@ class Ridge:
             return np.where(s > 0, (1 + 1j) * f * np.clip(s / lam, 0, 1) ** 3, 0)
         zlo, zhi = z[0] + lam, z[-1] - lam
         q = lambda n: abs(n.real ** 2 - n_mode ** 2) ** 0.5
-        Z = Z + stretch(Z.real - zhi, q(film[-1])) - stretch(zlo - Z.real, q(semi[-1]))
+        Z = Z + stretch(Z.real - zhi, q(film[-1])) - stretch(zlo - Z.real, q(semi[len(self.flat)]))
         off = np.zeros(X.shape[1])
         off[-_PML:] = np.arange(1, _PML + 1) / _PML * lam
         X = X + stretch(off, q_side)
@@ -374,17 +449,17 @@ def analyze(s: Structure, count=None, refine=1.0, grid=(181, 161), every=False):
     g = Ridge(s)
     c, lam, r = s.cavity or {}, g.lam, g.r
     pol = str(c.get("polarization") or "TE").upper()
-    act = np.array([f.layer.is_active for f in g.flat] + [False])
+    act = np.array([f.layer.is_active for f in g.flat] + [False] * (1 + len(g.fills)))
     if not act.any():
         raise ValueError("The structure has no active layers.")
     semi, film = g.indices(lam)
     # one-dimensional mode under the ridge: where to look for the two-dimensional ones
     over = [(film[k + 1], f["thickness_nm"]) for k, f in enumerate(g.films) if f["kind"] == "metal" or g.opening < 0.5 * g.w_top][::-1]
-    sl = slab.modes(np.concatenate([[film[-1]], [n for n, _ in over], semi]), np.concatenate([[t for _, t in over], g.d]), lam, pol, max_modes=8)
+    sl = slab.modes(np.concatenate([[film[-1]], [n for n, _ in over], semi[:len(g.flat) + 1]]), np.concatenate([[t for _, t in over], g.d]), lam, pol, max_modes=8)
     if not sl:
         raise ValueError(f"The layers under the ridge do not guide a {pol} mode at {lam:g} nm.")
     k1 = len(over) + 1
-    share = [float(m.overlap[k1:-1][act[:-1]].sum()) for m in sl]
+    share = [float(m.overlap[k1:-1][act[:len(g.flat)]].sum()) for m in sl]
     n1 = sl[int(np.argmax(share))]
     n_ridge, q_side = g.sideways(n1.n_eff.real, pol, semi, film)
     X, Z, code, lat = g.mesh(n_ridge, q_side, refine)
@@ -549,6 +624,9 @@ def _result(g, a, modes, code, semi, film, e, pumped, idle, n1, grid, c, pol):
         rows.append({"name": name, "node": node - g.cap, "kind": "layer", "alpha_cm": cells[k].sum(), "overlap": en[k].sum()})
     k = cc == len(g.flat)
     rows.append({"name": s.substrate.name, "node": "sub", "kind": "substrate", "alpha_cm": cells[k].sum(), "overlap": en[k].sum()})
+    for i, (_, _, L) in enumerate(g.fills):
+        k = cc == len(g.flat) + 1 + i
+        rows.append({"name": L.name, "node": None, "kind": "regrown", "alpha_cm": cells[k].sum(), "overlap": en[k].sum()})
     for i, f in enumerate(g.films):
         k = cc == -(i + 1)
         rows.append({"name": f["material"], "node": None, "kind": f["kind"], "alpha_cm": cells[k].sum(), "overlap": en[k].sum()})
@@ -591,7 +669,7 @@ def _result(g, a, modes, code, semi, film, e, pumped, idle, n1, grid, c, pol):
     o = g.outline()
     half = o["half_nm"]
     xs = np.linspace(-half, half, grid[0])
-    zs = np.linspace(-g.epi - 0.5 * (o["z_top"] - o["z_bottom"] - g.epi), o["z_top"] + 100, grid[1])
+    zs = np.linspace(-o["epi_nm"] - 0.5 * (o["z_top"] - o["z_bottom"] - o["epi_nm"]), o["z_top"] + 100, grid[1])
     if g.symmetric:
         E = cs.sample(m, np.abs(xs), zs)
         E[1:, :, xs < 0] *= -1                                              # E_x and (E_z, E_y) have opposite parity

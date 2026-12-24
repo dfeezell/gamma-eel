@@ -59,6 +59,14 @@ const { chromium } = require("playwright"); const fs = require("fs"), path = req
   await pg.setViewportSize({ width: 900, height: 800 }); await settle(); await shot("9-ridge-narrow"); await pg.setViewportSize({ width: 1500, height: 900 });
   const rd = await act("save"); await rd.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 3);
   await act("new-blank"); await settle(); assert(!(await pg.isChecked("#rg-on")));
+  // buried heterostructure
+  await act("tpl-inp_1300nm_8qw_buried_att1991"); await settle(); await tab("ridge"); await shot("9-buried-drawn");
+  assert((await pg.inputValue("#rg-kind")) === "buried" && !(await pg.isVisible("#rg-ins")) && await pg.isVisible("#rg-fill") && !(await pg.isVisible("#rg-low")));
+  await pg.selectOption("#rg-show", "both"); await pg.click("#rg-run"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !BUSY.n, null, { timeout: 120000 }); await pg.waitForTimeout(300);
+  const bh = await pg.evaluate(() => ({ e: RG.error, I: RG.data && RG.data.results.active_model.threshold.I_th_mA, w: RG.data && RG.data.results.width_um }));
+  assert(bh.I > 9 && bh.I < 11 && bh.w === 1.5, JSON.stringify(bh)); await shot("9-buried-solved");
+  await pg.selectOption("#rg-block", "pn"); await settle(); assert(await pg.isVisible("#rg-low") && (await pg.inputValue("#rg-dop")) === "1e18"); await shot("9-buried-pn");
+  await pg.selectOption("#rg-kind", "ridge"); await settle(); assert(await pg.isVisible("#rg-ins") && (await pg.inputValue("#rg-at")) === "top");
   // current spreading and antiguiding: the mode is followed to threshold
   await act("tpl-gan_440nm_4qw_ridge_fbh2015"); await settle(); await tab("ridge"); assert(await pg.isChecked("#rg-cs") && await pg.isChecked("#rg-ag"));
   const t2 = Date.now(); await pg.click("#rg-run"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !BUSY.n, null, { timeout: 120000 }); await pg.waitForTimeout(300);

@@ -36,6 +36,7 @@
         <button data-act="tpl-gaas_1150nm_2qw_fbh2005">1150 nm InGaAs/GaAs, 2 wells, broad area (FBH 2005)</button>
         <button data-act="tpl-gan_405nm_kawaguchi2016">405 nm InGaN/GaN ridge (Panasonic 2016)</button>
         <button data-act="tpl-gan_412nm_3qw_mplane_ucsb2011">412 nm InGaN/GaN, 3 wells, m-plane ridge (UCSB 2011)</button>
+        <button data-act="tpl-inp_1300nm_8qw_buried_att1991">1.3 µm InGaAsP/InP, 8 wells, buried 2D (AT&amp;T 1991)</button>
         <button data-act="tpl-gan_440nm_4qw_ridge_fbh2015">440 nm InGaN/GaN, 4 wells, narrow 2D ridge (FBH 2015)</button>
         <button data-act="tpl-gan_450nm_1qw_a_unipress2012">450 nm InGaN/GaN, 1 well, diode A (Unipress 2012)</button>
         <button data-act="tpl-gan_450nm_1qw_b_unipress2012">450 nm InGaN/GaN, 1 well, diode B (Unipress 2012)</button>
@@ -106,7 +107,7 @@
       <button data-tab="field" class="active">Field &amp; Index</button>
       <button data-tab="results">Results</button>
       <button data-tab="active">Gain &amp; Current</button>
-      <button data-tab="ridge">Ridge (2D)</button>
+      <button data-tab="ridge">Cross-Section (2D)</button>
       <button data-tab="layers">Layer Table</button>
       <button data-tab="materials">Materials</button>
       <button data-tab="notes">Design Notes</button>
@@ -171,24 +172,30 @@
 
     <div class="tab" id="tab-ridge">
       <div class="plot-opts">
-        <label><input type="checkbox" id="rg-on"> <b>Etch a ridge</b></label>
-        <label>Width <input type="number" id="rg-width" step="any"> µm at the <select id="rg-at"><option value="top">top</option><option value="floor">foot</option></select></label>
-        <label title="From the surface down to the etched floor. Blank: 85% of the way to the first well.">Etch depth <input type="number" id="rg-etch" step="any"> nm</label>
+        <label><input type="checkbox" id="rg-on"> <b>Etch the stack</b></label>
+        <label>into a <select id="rg-kind"><option value="ridge">ridge</option><option value="buried">buried heterostructure</option></select></label>
+        <label>Width <input type="number" id="rg-width" step="any"> µm at the <select id="rg-at"><option value="top">top</option><option value="active">wells</option><option value="floor">foot</option></select></label>
+        <label title="From the surface down to the etched floor. Blank: 85% of the way to the first well for a ridge, 500 nm below the last well for a buried mesa.">Etch depth <input type="number" id="rg-etch" step="any"> nm</label>
         <label title="Measured inside the ridge from the floor: 90° is vertical, less is wider at the foot, more is undercut">Wall angles: left <input type="number" id="rg-al" step="any" style="width:60px">°</label>
         <label title="Blank: same as the left wall">right <input type="number" id="rg-ar" step="any" style="width:60px">°</label>
         <label id="rg-clad-l" title="This design has a semi-infinite semiconductor on top. The ridge needs it to end at a surface.">Cladding thickness <input type="number" id="rg-clad" step="any"> nm</label>
       </div>
       <div class="plot-opts">
-        <label>Insulator <select id="rg-ins"></select> <input type="number" id="rg-tins" step="any" style="width:64px"> nm</label>
-        <label title="Width of the opening in the insulator on top of the ridge. Blank: the whole top.">Contact opening <input type="number" id="rg-open" step="any" style="width:64px"> µm</label>
+        <label class="rg-bh" title="The layers above this depth are grown over the mesa afterwards, so they have no walls. Blank: 300 nm above the first well.">Mesa top below the surface <input type="number" id="rg-cover" step="any" style="width:70px"> nm</label>
+        <label class="rg-bh" title="Semiconductor grown beside the mesa">Regrown beside it <select id="rg-fill"></select></label>
+        <label class="rg-bh"><select id="rg-block"><option value="si">semi-insulating</option><option value="pn">p-n blocking layers</option></select></label>
+        <label class="rg-bh rg-pn" title="Thickness of the lower, p-type layer, from the mesa's foot. The n-type layer fills the rest.">p layer <input type="number" id="rg-low" step="any" style="width:70px"> nm</label>
+        <label class="rg-bh rg-pn" title="Doping of both blocking layers, for their free-carrier absorption">doping <input type="number" id="rg-dop" step="any" style="width:84px"> cm⁻³</label>
+        <label class="rg-ri">Insulator <select id="rg-ins"></select> <input type="number" id="rg-tins" step="any" style="width:64px"> nm</label>
+        <label class="rg-ri" title="Width of the opening in the insulator on top of the ridge. Blank: the whole top.">Contact opening <input type="number" id="rg-open" step="any" style="width:64px"> µm</label>
         <label>Metal, inner <select id="rg-m1"></select> <input type="number" id="rg-t1" step="any" style="width:64px"> nm</label>
         <label>outer <select id="rg-m2"></select> <input type="number" id="rg-t2" step="any" style="width:64px"> nm</label>
-        <label title="Absorption of the wells beyond the ridge's foot, which get no current. 0 = lossless.">Unpumped wells α <input type="number" id="rg-ua" step="any" style="width:64px"> cm⁻¹</label>
+        <label class="rg-ri" title="Absorption of the wells beyond the ridge's foot, which get no current. 0 = lossless.">Unpumped wells α <input type="number" id="rg-ua" step="any" style="width:64px"> cm⁻¹</label>
       </div>
       <div class="plot-opts">
-        <label title="Current that reaches the wells beside the ridge. It adds to the threshold current, and those wells add some gain."><input type="checkbox" id="rg-cs"> <b>Current spreading</b></label>
-        <label title="How far the pumped wells reach beyond the ridge's foot, on each side">Width beside the ridge <input type="number" id="rg-csw" step="any" style="width:64px"> µm</label>
-        <label title="Material gain in those wells, compared with the gain under the ridge. The source uses 50%.">gain there <input type="number" id="rg-csg" step="any" style="width:56px"> %</label>
+        <label class="rg-ri" title="Current that reaches the wells beside the ridge. It adds to the threshold current, and those wells add some gain."><input type="checkbox" id="rg-cs"> <b>Current spreading</b></label>
+        <label class="rg-ri" title="How far the pumped wells reach beyond the ridge's foot, on each side">Width beside the ridge <input type="number" id="rg-csw" step="any" style="width:64px"> µm</label>
+        <label class="rg-ri" title="Material gain in those wells, compared with the gain under the ridge. The source uses 50%.">gain there <input type="number" id="rg-csg" step="any" style="width:56px"> %</label>
         <label title="Carriers lower the index of the pumped wells, which weakens the guiding of the ridge"><input type="checkbox" id="rg-ag"> <b>Antiguiding</b></label>
         <label title="Also called the linewidth enhancement factor α: index change per gain change">Factor R <input type="number" id="rg-r" step="any" style="width:56px"></label>
         <label title="Absorption of the wells with no carriers. It sets the index change that is there before any gain. Blank: estimated from the gain curve, if that has a carrier-density fit.">Wells' α without carriers <input type="number" id="rg-a0" step="any" style="width:70px"> cm⁻¹</label>
@@ -233,15 +240,18 @@
 
     <div class="tab" id="tab-about"><div class="prose">
 <h2>What this version solves</h2>
-<p>One layer stack, uniform along the stripe, in a Fabry-Perot cavity, and the two-dimensional mode of a ridge etched into it. Set λ and the cavity at the top, build the stack at the left (click a layer to edit it, drag to move it) and read the results in the tabs. Every edit is solved at once.</p>
-<p>It does not yet solve buried heterostructures, the far field, gratings, passive or modulator sections, current flow or heating. The threshold current assumes uniform current under the stripe width; the Ridge tab can add current beside it.</p>
+<p>One layer stack, uniform along the stripe, in a Fabry-Perot cavity, and the two-dimensional modes of a ridge or a buried heterostructure made from it. Set λ and the cavity at the top, build the stack at the left (click a layer to edit it, drag to move it) and read the results in the tabs. Every edit is solved at once.</p>
+<p>It does not yet solve the far field, gratings, passive or modulator sections, current flow or heating. The threshold current assumes uniform current under the stripe width; the Cross-Section tab can add current beside a ridge.</p>
 <h2>Waveguide mode</h2>
 <p>In each layer the field obeys</p>
 <span class="eq">d²u/dz² + k<sub>0</sub>²(n² − n<sub>eff</sub>²) u = 0</span>
 <p>TE: u = E in the plane of the layers, with u and du/dz continuous. TM: u = H, with u and (1/n²)du/dz continuous [1, App. 3]. The indices are complex, so layer loss, gain and leakage into a dense substrate all appear in n<sub>eff</sub>; the modal loss is α = 4π Im(n<sub>eff</sub>)/λ. The solution uses exact transfer matrices, so there is no grid to refine.</p>
-<h2>Ridge (2D)</h2>
-<p>The Ridge tab solves Maxwell's equations for all field components in the cross-section, with the finite-element method [2]. Material interfaces, tilted walls included, lie on cell edges. Light that leaks sideways or into the substrate is absorbed at the borders by perfectly matched layers [3], so its loss appears in n<sub>eff</sub>. The insulator and metals have uniform thickness, measured at right angles to each surface; on the contact opening, the outer metal fills up to the flat top.</p>
+<h2>Cross-section (2D): ridge</h2>
+<p>The Cross-Section tab solves Maxwell's equations for all field components in the cross-section, with the finite-element method [2]. Material interfaces, tilted walls included, lie on cell edges. Light that leaks sideways or into the substrate is absorbed at the borders by perfectly matched layers [3], so its loss appears in n<sub>eff</sub>. The insulator and metals have uniform thickness, measured at right angles to each surface; on the contact opening, the outer metal fills up to the flat top.</p>
 <p>Γ counts only the pumped wells: those inside the ridge or, when the etch stops above them, those under its foot. Heating is not calculated. The other tabs still describe the stack alone.</p>
+<h2>Cross-section (2D): buried heterostructure</h2>
+<p>The stack is etched into a mesa that holds the wells, and a semiconductor is regrown beside it. The layers above the mesa's top are grown over everything, so they are uniform and the surface is flat. The solver is the same as for the ridge. The regrown material can be semi-insulating or a pair of p-type and n-type blocking layers, which add their free-carrier absorption.</p>
+<p>All current is taken to pass through the wells in the mesa. Leakage through or around the regrown layers and recombination at the mesa's walls are not calculated, so real lasers need more current.</p>
 <h2>Current spreading and antiguiding</h2>
 <p>Both options are off in a new design. Without them, the threshold current of a narrow or shallow ridge comes out too low. They follow the step model of [4]:</p>
 <span class="eq">g(x) = g under the ridge,&nbsp; g/2 within w<sub>s</sub> beside it,&nbsp; −α<sub>unpumped</sub> beyond<br>Δn(x) = −(λ/4π) R [g(x) + α<sub>0</sub>] where there is current,&nbsp; 0 beyond</span>

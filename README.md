@@ -148,7 +148,7 @@ of these. Its authors calculate that most holes stay in the p-side well, which i
 InP template, 1.31 µm superlattice, against Babichev et al. (2024): threshold 1.38 kA/cm² here and about 1.4 measured, external efficiency 0.35
 and 0.37, at 1 mm. The gain curve, loss and efficiency come from the same lasers, so this is a consistency check.
 
-## Ridge (2D)
+## Cross-section (2D): ridge
 
 The solver finds all field components with third-order edge elements on a mesh whose lines follow the ridge's walls, so a tilted wall is
 exact and not a staircase. Perfectly matched layers absorb the light that leaks sideways or into the substrate.
@@ -196,7 +196,33 @@ published), so the difference seems to lie in inputs that the publications do no
 Limits: the spreading width is entered, not calculated. Heat and extra scattering at the walls are left out. Unpumped wells are lossless unless an absorption is
 entered. Facet reflectances left blank are plane-wave values.
 
+## Cross-section (2D): buried heterostructure
+
+Same solver. A mesa that holds the wells is surrounded by regrown InP, GaAs or GaN; the layers above the mesa's top are uniform and the surface is flat.
+
+| Test | This tool | Reference |
+|---|---|---|
+| 1.0 × 0.6 µm core, index 3.5, in SiO2, 1550 nm: four modes | 3.26054, 3.20563, 2.99035, 2.98829 | 3.26058, 3.20562, 2.99034, 2.98833 (COMSOL, arXiv:2604.12014, Table 2) |
+| 12 µm wide InP mesa | the one-dimensional mode | `slab.py` |
+| Mesa solved whole or as a half | same n_eff | itself |
+
+The tool's values are for a mesh twice as fine as the default; the default mesh is within 8 × 10⁻⁴. The same article's other case (Si3N4 in SiO2, Table 1) does not agree with its
+stated core index of 1.9964: the tool gives 1.8123 for the first mode, not 1.7931. With 1.979 the tool gives 1.796, so the listed values seem to be for a lower index.
+
+Tsang et al. (1991), 1.3 µm, eight wells, semi-insulating InP. The paper does not give the width of the active region; 1.5 µm is assumed. The gain curve is fitted to
+the four uncoated lasers of Fig. 1, so only the coated ones are a test:
+
+| Facets, length | This tool | Measured |
+|---|---|---|
+| One at 85%, 250 µm | 6.2 mA | 6.2 mA (Fig. 3; 5 to 8 mA in the text) |
+| About 50% and 85%, 250 µm | 4.9 mA | 3.9 mA |
+| 5% and 85%, 750 µm | 15.8 mA | below 13 mA |
+
+Limits: all current passes through the wells in the mesa. Leakage around it, recombination at its walls, scattering there and heat are not calculated.
+
 ## References
+
+W. T. Tsang et al., Appl. Phys. Lett. 59, 3084 (1991). E. Simsek, arXiv:2604.12014 (2026).
 
 Coldren: L. A. Coldren, S. W. Corzine, M. L. Mašanović, *Diode Lasers and Photonic Integrated Circuits*, 2nd ed., Wiley (2012).
 

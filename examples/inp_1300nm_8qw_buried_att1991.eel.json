@@ -1,0 +1,276 @@
+{
+ "format": "gamma-eel",
+ "version": 3,
+ "name": "1.3 µm InGaAsP eight-well buried laser (AT&T 1991)",
+ "design_wavelength": 1300,
+ "temperature": 20,
+ "notes": "Source\nW. T. Tsang, F. S. Choa, R. A. Logan, T. Tanbun-Ek, M. C. Wu, Y. K. Chen, A. M. Sergent, K. W. Wecht, \"1.3 μm InGaAsP/InP multiquantum well buried heterostructure lasers grown by chemical-beam epitaxy\", Appl. Phys. Lett. 59, 3084 (1991), DOI 10.1063/1.105796.\n\nFrom the paper\nEight 9 nm InGaAsP wells (1.32 µm) with 3.5 nm barriers (1.15 µm), 100 nm confinement layers (1.15 µm) on both sides, semi-insulating InP regrown beside the mesa, internal loss 11.5 cm⁻¹, internal efficiency 67%.\n\nChoices made here, not in the paper\nThe paper does not give the width of the buried active region: 1.5 µm is assumed, with vertical walls. The wells and barriers are taken as lattice-matched. The p-InP cladding (1.8 µm, 5 × 10¹⁷ cm⁻³), the contact layer and the metals are assumed too. Extra loss brings the total to the published 11.5 cm⁻¹. Uncoated facets use the plane-wave reflectance.\n\nGain curve\nFitted to the four measured thresholds of uncoated lasers, 255 to 765 µm long, read from Fig. 1. It depends on the assumed width and contains any current that leaks past the wells, so do not use it for other designs. Its gain parameter, 270 cm⁻¹, is far below that of the wells in Coldren Table 4.5.\n\nPublished values to compare with\nUncoated lasers (fitted): 9.5, 10.6, 13.4 and 13.1 mA at 255, 383, 511 and 764 µm. This tool: 9.9, 10.4, 11.7 and 14.6 mA.\nCoated facets, not used in the fit, 250 µm: one facet at 85%, measured 6.2 mA (5 to 8 mA in the text), this tool 6.2 mA. Both coated, about 50% and 85%: measured 3.9 mA, this tool 4.9 mA. Facets of 5% and 85%, 750 µm: measured below 13 mA, this tool 15.8 mA.",
+ "cross_sections": [
+  {
+   "name": "Cross-section 1",
+   "substrate": {
+    "name": "n-InP substrate",
+    "material": "InP",
+    "x": 0.0,
+    "y": 0.0,
+    "thickness": 0,
+    "thickness_unit": "nm",
+    "index_mode": "model",
+    "n_real": 3.5,
+    "n_imag": 0.0,
+    "real_index_only": false,
+    "absorption": 0.0,
+    "layer_type": "n-type",
+    "doping": 1e+18,
+    "absorption_mode": "doping",
+    "sigma_fc": null,
+    "fca_model": "",
+    "color": null,
+    "grade": null,
+    "kind": "layer"
+   },
+   "regions": [
+    {
+     "name": "Stripe",
+     "width_um": 1.5,
+     "top": {
+      "name": "Air",
+      "material": "Air",
+      "x": 0.0,
+      "y": 0.0,
+      "thickness": 0,
+      "thickness_unit": "nm",
+      "index_mode": "model",
+      "n_real": 3.5,
+      "n_imag": 0.0,
+      "real_index_only": false,
+      "absorption": 0.0,
+      "layer_type": "undoped",
+      "doping": 0.0,
+      "absorption_mode": "manual",
+      "sigma_fc": null,
+      "fca_model": "",
+      "color": null,
+      "grade": null,
+      "kind": "layer"
+     },
+     "stack": [
+      {
+       "name": "p-InGaAs contact",
+       "material": "InGaAs",
+       "x": 0.47,
+       "y": 0.0,
+       "thickness": 150,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0.0,
+       "layer_type": "p-type",
+       "doping": 0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      },
+      {
+       "name": "p-InP cladding",
+       "material": "InP",
+       "x": 0.0,
+       "y": 0.0,
+       "thickness": 1800,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0.0,
+       "layer_type": "p-type",
+       "doping": 5e+17,
+       "absorption_mode": "doping",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      },
+      {
+       "name": "Upper confinement layer (1.15 µm)",
+       "material": "InGaAsP",
+       "x": 0.405,
+       "y": 0.0,
+       "thickness": 100,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0.0,
+       "layer_type": "undoped",
+       "doping": 0.0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      },
+      {
+       "kind": "group",
+       "name": "Wells",
+       "repeats": 7,
+       "role": "active",
+       "color": null,
+       "children": [
+        {
+         "name": "InGaAsP well (1.32 µm)",
+         "material": "InGaAsP",
+         "x": 0.638,
+         "y": 0.0,
+         "thickness": 9,
+         "thickness_unit": "nm",
+         "index_mode": "model",
+         "n_real": 3.5,
+         "n_imag": 0.0,
+         "real_index_only": false,
+         "absorption": 0.0,
+         "layer_type": "active",
+         "doping": 0.0,
+         "absorption_mode": "manual",
+         "sigma_fc": null,
+         "fca_model": "",
+         "color": null,
+         "grade": null,
+         "kind": "layer"
+        },
+        {
+         "name": "InGaAsP barrier (1.15 µm)",
+         "material": "InGaAsP",
+         "x": 0.405,
+         "y": 0.0,
+         "thickness": 3.5,
+         "thickness_unit": "nm",
+         "index_mode": "model",
+         "n_real": 3.5,
+         "n_imag": 0.0,
+         "real_index_only": false,
+         "absorption": 0.0,
+         "layer_type": "undoped",
+         "doping": 0.0,
+         "absorption_mode": "manual",
+         "sigma_fc": null,
+         "fca_model": "",
+         "color": null,
+         "grade": null,
+         "kind": "layer"
+        }
+       ]
+      },
+      {
+       "name": "InGaAsP well (1.32 µm)",
+       "material": "InGaAsP",
+       "x": 0.638,
+       "y": 0.0,
+       "thickness": 9,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0.0,
+       "layer_type": "active",
+       "doping": 0.0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      },
+      {
+       "name": "Lower confinement layer (1.15 µm)",
+       "material": "InGaAsP",
+       "x": 0.405,
+       "y": 0.0,
+       "thickness": 100,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0.0,
+       "layer_type": "undoped",
+       "doping": 0.0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      }
+     ]
+    }
+   ],
+   "ridge": {
+    "enabled": true,
+    "kind": "buried",
+    "width_um": 1.5,
+    "width_at": "active",
+    "angle_left_deg": 90,
+    "fill": {
+     "material": "InP",
+     "blocking": "si"
+    },
+    "metals": [
+     {
+      "material": "Ti",
+      "thickness_nm": 20
+     },
+     {
+      "material": "Au",
+      "thickness_nm": 300
+     }
+    ],
+    "cladding_nm": 1500
+   }
+  }
+ ],
+ "sections": [
+  {
+   "name": "Gain section",
+   "role": "gain",
+   "length_um": 250,
+   "cross_section": 0
+  }
+ ],
+ "facets": {
+  "R1": null,
+  "R2": null
+ },
+ "laser": {
+  "eta_i": 0.67,
+  "polarization": "TE",
+  "mode": 0,
+  "alpha_extra_cm": 10.05
+ },
+ "active_region": {
+  "enabled": true,
+  "curve": {
+   "custom": {
+    "label": "Eight-well 1.3 µm InGaAsP, fitted to measured thresholds (Tsang 1991, 1.5 µm width assumed)",
+    "well_nm": 9,
+    "N": null,
+    "J": [
+     58.7,
+     0,
+     270
+    ],
+    "ref": "Fitted here to W. T. Tsang et al., Appl. Phys. Lett. 59, 3084 (1991), Fig. 1"
+   }
+  },
+  "route": "J"
+ }
+}
