@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from . import design, export, fabry_perot, fca, gain, materials, ridge
+from . import design, export, fabry_perot, farfield, fca, gain, materials, ridge
 from .structure import Structure
 
 
@@ -165,7 +165,8 @@ def run_analysis(design_json):
         m = r.pop("mode")
         r["warnings"] = warns + r["warnings"]
         r["n_eff_imag"], r["n_eff"] = r["n_eff"].imag, r["n_eff"].real
-        return ok({"results": r, "field": {"z": m.z, "I": np.abs(m.u) ** 2, "n": m.n.real}})
+        return ok({"results": r, "field": {"z": m.z, "I": np.abs(m.u) ** 2, "n": m.n.real},
+                   "far_field": farfield.vertical(m, s.design_wavelength)})
     except Exception as e:
         return fail(e)
 

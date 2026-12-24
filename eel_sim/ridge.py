@@ -43,7 +43,7 @@ import math
 
 import numpy as np
 
-from . import fabry_perot, gain as _gain, materials, slab
+from . import fabry_perot, farfield, gain as _gain, materials, slab
 from .structure import Layer, Structure
 
 DEFAULTS = {"enabled": True, "width_um": 3.0, "width_at": "top", "etch_nm": None, "angle_left_deg": 90.0, "angle_right_deg": None,
@@ -679,20 +679,44 @@ def _result(g, a, modes, code, semi, film, e, pumped, idle, n1, grid, c, pol):
             res["active_model"] = _gain.report(s, res)
         except (ValueError, OverflowError) as err:
             res["active_model"] = {"error": str(err)}
+    res["far_field"] = _far_field(g, a, cs, m)
     # field for the plot
     o = g.outline()
     half = o["half_nm"]
     xs = np.linspace(-half, half, grid[0])
     zs = np.linspace(-o["epi_nm"] - 0.5 * (o["z_top"] - o["z_bottom"] - o["epi_nm"]), o["z_top"] + 100, grid[1])
-    if g.symmetric:
-        E = cs.sample(m, np.abs(xs), zs)
-        E[1:, :, xs < 0] *= -1                                              # E_x and (E_z, E_y) have opposite parity
-        if a["wall"] == "magnetic":
-            E *= np.where(xs < 0, -1, 1)
-    else:
-        E = cs.sample(m, xs, zs)
+    E = _field(g, a, xs, zs)
     I = np.sum(np.abs(E) ** 2, axis=0)
     return res, {"x": xs, "z": zs, "I": I / I.max(), "E": E}, o
+
+
+def _field(g, a, xs, zs):
+    """E of a mode on a grid of the whole cross-section; for a symmetric one, the solved half is mirrored."""
+    if not g.symmetric:
+        return a["cs"].sample(a["m"], xs, zs)
+    E = a["cs"].sample(a["m"], np.abs(xs), zs)
+    E[1:, :, xs < 0] *= -1                                                  # E_x and (E_z, E_y) have opposite parity
+    if a["wall"] == "magnetic":
+        E *= np.where(xs < 0, -1, 1)
+    return E
+
+
+def _far_field(g, a, cs, m):
+    """Far field of the mode, from its transverse field in the part of the mesh that does not absorb (farfield.pattern)."""
+    free = lambda v: v.real[np.abs(v.imag) < 1e-9 * np.abs(v).max()] / cs.k0
+    X, Z = free(cs.x), free(cs.z)
+    half = min(X.max(), 1e9 if g.symmetric else -X.min())
+    step = g.lam / 3.5 / 12                                                 # a twelfth of the wavelength in the material
+    xs = np.linspace(-half, half, 2 * math.ceil(half / step) + 1)
+    # levels at the middle of steps that never cross an interface, so the jumps of E_z cost no accuracy
+    lev = np.unique(np.round(cs.z[:, 0].real / cs.k0, 6))
+    lev = lev[(lev >= Z.min() - 1e-3) & (lev <= Z.max() + 1e-3)]
+    parts = [np.linspace(p, q, max(1, math.ceil((q - p) / (step / 2))) + 1) for p, q in zip(lev[:-1], lev[1:])]
+    zs, wz = np.concatenate([0.5 * (p[1:] + p[:-1]) for p in parts]), np.concatenate([np.diff(p) for p in parts])
+    E = _field(g, a, xs, zs)[:2]
+    en = m.energy[:, 1]
+    n2 = float(np.sum(cs.eps.real[:, 1] * en) / np.sum(en)) if en.sum() > 0 else m.n_eff.real ** 2
+    return farfield.pattern(cs.k0 * xs, cs.k0 * zs, E, m.n_eff.real, n2, wz=cs.k0 * wz)
 
 
 def _warnings(g, r):

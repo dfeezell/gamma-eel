@@ -3,11 +3,11 @@
  * stack editor, property forms, plots (Plotly), files and exports. */
 "use strict";
 
-const PY_FILES = ["__init__.py", "_tables.py", "materials.py", "fca.py", "structure.py", "design.py", "slab.py", "gain.py", "fabry_perot.py", "fem2d.py", "ridge.py", "export.py", "api.py"];
+const PY_FILES = ["__init__.py", "_tables.py", "materials.py", "fca.py", "structure.py", "design.py", "slab.py", "gain.py", "fabry_perot.py", "farfield.py", "fem2d.py", "ridge.py", "export.py", "api.py"];
 const LAYER_TYPES = [["undoped", "undoped"], ["n-type", "n-type"], ["p-type", "p-type"], ["active", "active (gain)"],
   ["dielectric", "dielectric"], ["oxide", "oxide"], ["metal", "metal"], ["other", "other"]];
 const ROLES = [["none", "—"], ["active", "Active region"]];
-const PLOTS = ["#plot-field", "#plot-mat", "#plot-ar-gain", "#plot-ar-li", "#plot-ridge"];
+const PLOTS = ["#plot-field", "#plot-mat", "#plot-ar-gain", "#plot-ar-li", "#plot-ridge", "#plot-ff", "#plot-ff-map"];
 
 const S = {
   py: null, api: null, design: null, sel: ["stack", 0], collapsed: new Set(), nodeInfo: null,
@@ -129,7 +129,7 @@ async function boot() {
     S.api = S.py.pyimport("eel_sim.api");
     S.materials = call("material_catalog").materials;
     S.materials.forEach((m) => (S.matByKey[m.key] = m));
-    initMaterialsTab(); initStackViews(); initActiveTab(); initRidgeTab();
+    initMaterialsTab(); initStackViews(); initActiveTab(); initRidgeTab(); initFarTab();
     PLOTS.forEach((sel) => addPlotBar($(sel)));
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem("eel-design") || "null"); } catch (_) { /* unreadable: start fresh */ }
@@ -284,7 +284,7 @@ function runAnalysis(explicit = false) {
     $("#c-mode").value = c.mode;
     $("#c-r1").placeholder = $("#c-r2").placeholder = R.R_plane_wave.toFixed(3);
   }
-  plotField(); renderResults(); renderActive(); renderFoot();
+  plotField(); renderResults(); renderActive(); renderFoot(); farChanged();
   if ($("#tab-layers").classList.contains("active")) renderLayerTable();
 }
 
@@ -1014,6 +1014,7 @@ $$("#tabs button").forEach((b) => b.addEventListener("click", () => {
   $$(".tab").forEach((t) => t.classList.toggle("active", t.id === "tab-" + b.dataset.tab));
   if (b.dataset.tab === "layers") renderLayerTable();
   if (b.dataset.tab === "ridge") renderRidge();
+  if (b.dataset.tab === "far") renderFar();
   window.dispatchEvent(new Event("resize"));
 }));
 // Submenus open on hover and close only after the pointer has been away for a moment, so a diagonal

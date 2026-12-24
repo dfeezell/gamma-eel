@@ -63,6 +63,10 @@ const { chromium } = require("playwright"); const fs = require("fs"), path = req
   await pg.selectOption("#rg-mode", "0"); await settle();
   await pg.evaluate(() => { document.querySelector("#rg-out").scrollIntoView(); }); await shot("9-ridge-table");
   await pg.setViewportSize({ width: 900, height: 800 }); await settle(); await shot("9-ridge-narrow"); await pg.setViewportSize({ width: 1500, height: 900 });
+  // far field: the stack's vertical curve, and both directions of the solved cross-section
+  await tab("far"); const ff = await pg.evaluate(() => ({ n: ffCurves().map((c) => c.fwhm_deg), t: document.querySelector("#ff-out").textContent, m: document.querySelector("#plot-ff-map").data.length }));
+  assert(ff.n.length === 3 && Math.abs(ff.n[0] - 40.6) < 0.5 && Math.abs(ff.n[1] - ff.n[0]) < 4 && ff.n[2] < ff.n[1] && ff.m === 1, JSON.stringify(ff)); await shot("8-far"); await pg.evaluate(() => document.querySelector("#plot-ff-map").scrollIntoView({ block: "end" })); await shot("8-far-map");
+  { const dl = pg.waitForEvent("download"); await pg.click("#ff-csv"); await (await dl).saveAs("/tmp/_eel.csv"); assert(fs.readFileSync("/tmp/_eel.csv", "utf8").split("\n").length > 700); } await tab("ridge");
   const rd = await act("save"); await rd.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 3);
   await act("new-blank"); await settle(); assert(!(await pg.isChecked("#rg-on")));
   // buried heterostructure

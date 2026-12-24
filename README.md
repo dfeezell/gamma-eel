@@ -3,9 +3,9 @@
 Design tool for edge-emitting lasers, the companion of [GAMMA-VCSEL](https://github.com/dfeezell/GAMMA-VCSEL). The physics is Python
 (`eel_sim`, only numpy) and runs in the browser through Pyodide. InP-based lasers come first.
 
-**This version** solves one layer stack in a Fabry-Perot cavity, and the two-dimensional mode of a ridge etched into it: TE and TM modes with loss, gain and substrate leakage,
-confinement factor, losses by layer, threshold gain, efficiency, threshold current from a gain curve, output power and a first-order
-modulation estimate. It does not solve buried heterostructures, the far field, gratings, passive sections, current flow or heat.
+**This version** solves one layer stack in a Fabry-Perot cavity, and the two-dimensional mode of a ridge or buried heterostructure etched into it: TE and TM modes with loss, gain and substrate leakage,
+confinement factor, far field, losses by layer, threshold gain, efficiency, threshold current from a gain curve, output power and a first-order
+modulation estimate. It does not solve gratings, passive sections, current flow or heat.
 `HANDOFF.md` is the original plan, with the stages that follow.
 
 ## Run it
@@ -19,6 +19,7 @@ modulation estimate. It does not solve buried heterostructures, the far field, g
 | Path | What it is |
 |---|---|
 | `eel_sim/slab.py` | Modes of the stack: exact transfer matrices, complex n_eff |
+| `eel_sim/farfield.py` | Vertical and lateral far field, beam widths |
 | `eel_sim/ridge.py` | Ridge cross-section: geometry, mesh, choice of mode, threshold |
 | `eel_sim/fem2d.py` | Full-vector finite-element modes of a cross-section, with its own direct solver (numpy only) |
 | `eel_sim/fabry_perot.py` | Threshold, efficiency, loss by layer, group index, warnings |
@@ -273,7 +274,31 @@ the four uncoated lasers of Fig. 1, so only the coated ones are a test:
 
 Limits: all current passes through the wells in the mesa. Leakage around it, recombination at its walls, scattering there and heat are not calculated.
 
+## Far field
+
+Plane-wave expansion of the mode at the facet, matched to air (`farfield.py`; obliquity factor of Hockham 1973). Vertical full widths at half maximum, nothing fitted:
+
+| Laser | This tool | Paper |
+|---|---|---|
+| Knauer 2005, 808 nm, structures A to E | 30.6, 24.9, 21.6, 18.1, 14.4° | 34, 26, 21, 18, 15°, measured |
+| Erbert 2005, 1150 nm, two wells, 3.4 µm waveguide (95% of the power) | 19.7° (32.1°) | 20° (35°), measured |
+| Same, one well, 2.0 and 3.4 µm waveguides | 30.3 and 19.5° | 29 and 19°, measured |
+| Same, one well, 0.2 µm waveguide, thick claddings | 34.4° | 32° measured, about 34° calculated |
+
+The last laser's cladding thickness is not given. With 900 nm its mode leaks into the substrate and the width is 42.8°.
+
+Lateral widths of Redaelli's 1.5 µm GaN ridges, with current spreading and antiguiding on:
+
+| Ridge | This tool | Calculated by the authors | Measured |
+|---|---|---|---|
+| Deep (620 nm etch) | 14.4° | 14.6° | 12.6° |
+| Shallow (450 nm etch) | 11.9° (8.7° with both off) | 6.3° | 6.2° |
+
+The shallow ridge does not agree, as with its threshold. For a 12 µm wide mesa the vertical far field of the 2D mode equals that of the stack alone within 0.3°.
+
 ## References
+
+G. A. Hockham, Electron. Lett. 9, 389 (1973).
 
 JePPIX design manual, Part 5, Appendix B, Table B.1 (2025).
 

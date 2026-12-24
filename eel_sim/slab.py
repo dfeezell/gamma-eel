@@ -30,6 +30,7 @@ class Mode:
     u: np.ndarray          # complex field (E for TE, H for TM), peak magnitude 1
     n: np.ndarray          # complex index on the same grid
     overlap: np.ndarray    # fraction of the integral of w|u|^2 in each layer (w = 1 for TE, 1/n^2 for TM)
+    pieces: list = None    # exact field: (z0, z1, A, B, q, n), u = A exp(iq|z - z0|) + B exp(-iq|z - z0|) from z0 to z1
 
     def loss_cm(self, wavelength_nm):
         return 4 * np.pi * self.n_eff.imag / wavelength_nm * 1e7
@@ -202,6 +203,7 @@ def _profile(ne, n, dk, d_all, k0, pol, m, points):
     z0 = np.concatenate([[0.0], np.cumsum(dk)])
     tail = 1500.0
     zt = np.linspace(-tail, 0, 200, endpoint=False)
+    pieces = [] if lt else [(0.0, -np.inf, 1.0, 0.0, qt, n[0])]
     Z, U, N = [zt], [np.exp(-1j * qt * zt)], [np.full(200, n[0])]
     for j in range(1, L + 1):
         q = k0 * np.sqrt(n[j] ** 2 - ne ** 2 + 0j)
@@ -213,8 +215,12 @@ def _profile(ne, n, dk, d_all, k0, pol, m, points):
         zz = np.linspace(0, dk[j - 1], max(int(points * dk[j - 1] / z0[-1]), 6))
         Z.append(z0[j - 1] + zz)
         zf = zz if j <= m else dk[j - 1] - zz
+        ends = (z0[j - 1], z0[j])
+        pieces.append((*(ends if j <= m else ends[::-1]), A, B, q, n[j]))
         U.append(A * np.exp(1j * q * zf) + B * np.exp(-1j * q * zf))
         N.append(np.full(len(zz), n[j]))
+    if not lb:
+        pieces.append((z0[-1], np.inf, tops[L + 1][0], 0.0, qb, n[-1]))
     zb = np.linspace(0, tail, 200)
     Z.append(z0[-1] + zb), U.append(tops[L + 1][0] * np.exp(1j * qb * zb)), N.append(np.full(200, n[-1]))
     # the outer tails count only when the field decays there; a leaking field is not normalizable
@@ -223,4 +229,4 @@ def _profile(ne, n, dk, d_all, k0, pol, m, points):
     full = np.zeros(len(d_all) + 2)
     full[np.concatenate([[True], d_all > 0, [True]])] = I / I.sum()
     U = np.concatenate(U)
-    return Mode(pol, complex(ne), bool(lt or lb), np.concatenate(Z), U / U[np.argmax(np.abs(U))], np.concatenate(N), full)
+    return Mode(pol, complex(ne), bool(lt or lb), np.concatenate(Z), U / U[np.argmax(np.abs(U))], np.concatenate(N), full, pieces)
