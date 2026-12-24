@@ -139,6 +139,10 @@ c-plane GaN gain curve against Ryu et al. (2008), five lengths of a one-well, 44
 | 1050 µm | 1.50 / 1.52 kA/cm² |
 | 1450 µm | 1.36 / 1.38 kA/cm² |
 
+The same group's earlier two-well laser (Ryu et al. 2006, 1.8 × 650 µm, 448 nm) had a measured threshold of about 3.5 kA/cm² (41 mA). The curve gives
+about 1.5 with two identical wells, taking the 2008 loss, efficiency, reflectances and confinement per well, since the 2006 paper gives none
+of these. Its authors calculate that most holes stay in the p-side well, which identical wells leave out.
+
 InP template, 1.31 µm superlattice, against Babichev et al. (2024): threshold 1.38 kA/cm² here and about 1.4 measured, external efficiency 0.35
 and 0.37, at 1 mm. The gain curve, loss and efficiency come from the same lasers, so this is a consistency check.
 
@@ -158,7 +162,7 @@ G. Erbert et al., IEEE J. Sel. Topics Quantum Electron. 11, 1217 (2005); F. Bugg
 
 R. M. Farrell et al., Appl. Phys. Lett. 99, 171115 (2011).
 
-H. Y. Ryu et al., Appl. Phys. Lett. 93, 011105 (2008).
+H. Y. Ryu et al., Appl. Phys. Lett. 93, 011105 (2008); Appl. Phys. Lett. 89, 031122 (2006).
 
 G. Muzioł et al., Acta Phys. Pol. A 122, 1031 (2012).
 

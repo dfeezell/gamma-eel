@@ -142,7 +142,8 @@ LIBRARY = {
         ref=REF_COLDREN + "; current fit from H. Y. Ryu et al., Appl. Phys. Lett. 93, 011105 (2008)",
         note="Fit to one-well, 445 nm ridge lasers. The paper gives a transparency current density of 300 A/cm² at the contact; "
              "it is multiplied here by the paper's injection efficiency, 0.89, to give the current reaching the well. The material gain "
-             "rests on the authors' calculated confinement factor of 0.007. Carrier-density fit two-parameter only."),
+             "rests on the authors' calculated confinement factor of 0.007. With two or more c-plane wells, holes can crowd into the p-side well, so treating "
+             "the wells as identical can put the threshold well below the measured one. Carrier-density fit two-parameter only."),
 }
 
 
