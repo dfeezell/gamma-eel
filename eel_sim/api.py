@@ -181,13 +181,13 @@ def ridge_outline(design_json):
 
 
 def run_ridge(design_json):
-    """Two-dimensional mode of the ridge, its threshold, and |E|^2 on a grid."""
+    """Every lateral mode of the ridge, with its threshold and |E|^2 on a grid."""
     try:
         s = _structure(design_json)
         warns = check_design(s)
-        r, f, o = ridge.analyze(s)
-        r["warnings"] = warns + r["warnings"]
-        return ok({"results": r, "field": {"x": f["x"], "z": f["z"], "I": np.round(f["I"], 6)}, "outline": o})
+        out = [{"results": {**r, "warnings": warns + r["warnings"]}, "field": {"x": f["x"], "z": f["z"], "I": np.round(f["I"], 5)}}
+               for r, f, _ in ridge.analyze(s, every=True)]
+        return ok({"modes": out})
     except Exception as e:
         return fail(e)
 

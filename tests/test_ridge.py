@@ -140,3 +140,12 @@ def test_published_narrow_ridge_laser(etch, idle, g_th):
     d = design.from_file(json.loads((EX / "gan_440nm_4qw_ridge_fbh2015.eel.json").read_text()))
     d["ridge"].update(etch_nm=etch, unpumped_alpha_cm=idle)
     assert solve(d)["g_th"] == pytest.approx(g_th, rel=0.03)
+
+
+def test_every_mode_from_one_solution():
+    d = json.loads((EX / "inp_1550nm_7qw_offset_ucsb2006.eel.json").read_text())
+    d = {**design.from_file(d), "ridge": {"width_um": 5}}
+    every = ridge.analyze(Structure.from_dict(d), grid=(21, 21), every=True)
+    assert [r["lateral_mode"] for r, _, _ in every] == [0, 1]
+    d["cavity"]["lateral_mode"] = 1
+    assert every[1][0]["g_th"] == pytest.approx(solve(d)["g_th"])

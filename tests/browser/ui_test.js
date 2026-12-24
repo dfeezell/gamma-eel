@@ -49,6 +49,12 @@ const { chromium } = require("playwright"); const fs = require("fs"), path = req
   console.log("ridge solved in", Date.now() - t1, "ms");
   const q = await pg.evaluate(() => ({ err: RG.error, r: RG.data && RG.data.results })); assert.equal(q.err, "");
   assert(q.r.lateral_mode === 0 && q.r.n_eff < q.r.slab_n_eff && q.r.gamma > 0.05 && q.r.gamma < 0.09); await shot("9-ridge-solved");
+  // the other lateral mode is there already: shown at once, not solved again
+  const sw = await pg.evaluate(() => { const t = performance.now(), s = document.querySelector("#rg-mode"), all = RG.all; s.value = "1"; s.dispatchEvent(new Event("change"));
+    return { ms: performance.now() - t, same: all === RG.all, stale: ridgeStale(), busy: BUSY.n, mode: RG.data.results.lateral_mode, text: document.querySelector("#rg-kpis").textContent, n: RG.data.results.n_eff.toFixed(5) }; });
+  assert(sw.same && !sw.stale && !sw.busy && sw.mode === 1 && sw.text.includes(sw.n) && sw.ms < 1000, JSON.stringify(sw)); await settle(); await shot("9-ridge-mode1");
+  console.log("mode switched in", Math.round(sw.ms), "ms");
+  await pg.selectOption("#rg-mode", "0"); await settle();
   await pg.evaluate(() => { document.querySelector("#rg-out").scrollIntoView(); }); await shot("9-ridge-table");
   await pg.setViewportSize({ width: 900, height: 800 }); await settle(); await shot("9-ridge-narrow"); await pg.setViewportSize({ width: 1500, height: 900 });
   const rd = await act("save"); await rd.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 3);

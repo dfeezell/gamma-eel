@@ -1,8 +1,9 @@
 /* Ridge (2D) tab: settings of the etched cross-section (S.design.ridge), its drawing, and the two-dimensional mode from
- * eel_sim/ridge.py. The drawing follows every edit; the mode takes seconds, so it is solved on request. */
+ * eel_sim/ridge.py. The drawing follows every edit; the modes take seconds, so they are solved on request, all in one go. */
 "use strict";
 
-const RG = { data: null, key: "", outline: null, error: "" };
+// all: every lateral mode of the last solution; data: the one shown
+const RG = { all: [], data: null, key: "", outline: null, error: "" };
 const RG_DEF = { enabled: false, width_um: null, width_at: "top", etch_nm: null, angle_left_deg: 90, angle_right_deg: null,
   insulator: { material: "SiO2", thickness_nm: 200 }, opening_um: null, metals: [{ material: "Ti", thickness_nm: 20 }, { material: "Au", thickness_nm: 300 }],
   outside: "Air", unpumped_alpha_cm: 0, cladding_nm: 1500 };
@@ -38,7 +39,7 @@ function initRidgeTab() {
     edit((r) => put(r, v));
   });
   for (const [id, [, put]] of Object.entries(RG_SEL)) $("#" + id).addEventListener("change", (e) => edit((r) => put(r, e.target.value)));
-  $("#rg-mode").addEventListener("change", (e) => { S.design.cavity.lateral_mode = +e.target.value; changed(); ridgeSolve(); });
+  $("#rg-mode").addEventListener("change", (e) => { S.design.cavity.lateral_mode = +e.target.value; snapshot(); persist(); ridgePick(); ridgePlot(); ridgeResults(); });
   $("#rg-run").addEventListener("click", ridgeSolve);
   ["#rg-show", "#rg-scale"].forEach((s) => $(s).addEventListener("change", ridgePlot));
   $("#rg-csv").addEventListener("click", () => ridgeCSV(false)); $("#rg-csv-f").addEventListener("click", () => ridgeCSV(true));
@@ -49,13 +50,15 @@ function ridgeFromDesign() {
   for (const [id, [get]] of Object.entries(RG_SEL)) { $("#" + id).value = get(r); $("#" + id).disabled = !r.enabled; }
   $("#rg-run").disabled = !r.enabled;
 }
-// everything the 2D result depends on; the name and the notes do not count
-function ridgeKey() { const d = stripIds(S.design); delete d.notes; delete d.name; return JSON.stringify(d); }
+// show the lateral mode the design asks for, or the lowest one when the ridge does not hold it
+function ridgePick() { const n = S.design.cavity.lateral_mode || 0; RG.data = RG.all.find((m) => m.results.lateral_mode === n) || RG.all[0] || null; }
+// everything the 2D result depends on; the name, the notes and the mode shown do not count
+function ridgeKey() { const d = stripIds(S.design); d.cavity = { ...d.cavity }; delete d.cavity.lateral_mode; delete d.notes; delete d.name; return JSON.stringify(d); }
 const ridgeStale = () => RG.data && RG.key !== ridgeKey();
 function ridgeChanged() { if ($("#tab-ridge").classList.contains("active")) renderRidge(); }
 
 function renderRidge() {
-  RG.error = ""; RG.outline = null;
+  RG.error = ""; RG.outline = null; ridgePick();
   const on = !!(S.design.ridge && S.design.ridge.enabled);
   if (on) {
     try { const o = call("ridge_outline", designJSON()); RG.outline = o.outline; $("#rg-etch").placeholder = o.outline.etch_nm.toFixed(0); }
@@ -69,9 +72,10 @@ function ridgeSolve() {
   withBusy(() => {
     renderRidge();
     const key = ridgeKey();
-    try { RG.data = call("run_ridge", designJSON()); RG.key = key; } catch (e) { RG.data = null; RG.error = e.message; }
+    try { RG.all = call("run_ridge", designJSON()).modes; RG.key = key; } catch (e) { RG.all = []; RG.error = e.message; }
+    ridgePick();
     ridgePlot(); ridgeResults();
-  }, "Solving the 2D mode…");
+  }, "Solving the 2D modes…");
 }
 
 // color of a polygon: the layer's own color in the stack view

@@ -328,8 +328,9 @@ def _nodes(f):
     return int(np.sum(g[1:] * g[:-1] < 0))
 
 
-def analyze(s: Structure, count=None, refine=1.0, grid=(181, 161)):
-    """The lasing mode of the ridge (cavity["lateral_mode"], 0 = fundamental) and the threshold it gives."""
+def analyze(s: Structure, count=None, refine=1.0, grid=(181, 161), every=False):
+    """The lasing mode of the ridge (cavity["lateral_mode"], 0 = fundamental) and the threshold it gives: (results, field, outline).
+    every: a list with one such tuple for each lateral mode found, from the same solution."""
     from .fem2d import CrossSection
     materials.set_temperature(s.temperature)
     g = Ridge(s)
@@ -396,13 +397,16 @@ def analyze(s: Structure, count=None, refine=1.0, grid=(181, 161)):
         if modes[i]["order"] > modes[i - 1]["order"] + 2:
             del modes[i:]
             break
+    out = lambda a: _result(g, a, modes, code, semi, film, e, pumped, idle, n1, grid, c, pol)
     want = int(c.get("lateral_mode") or 0)
     pick = next((a for a in modes if a["order"] == want), None)
-    if pick is None:
+    if pick is None or every:
         if modes[0]["order"] > 2:
             raise ValueError("This ridge does not hold a mode: the light spreads into the substrate. Try a wider ridge, a shallower etch or a thicker waveguide.")
+        if every:
+            return [out(a) for a in modes]
         raise ValueError(f"Lateral mode {want} was not found. The ridge has modes {', '.join(str(a['order']) for a in modes)}.")
-    return _result(g, pick, modes, code, semi, film, e, pumped, idle, n1, grid, c, pol)
+    return out(pick)
 
 
 def _result(g, a, modes, code, semi, film, e, pumped, idle, n1, grid, c, pol):
