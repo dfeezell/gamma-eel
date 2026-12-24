@@ -120,7 +120,7 @@ The starter `Structure` holds one stack and a `cavity` dictionary. It would beco
    c. Bandwidth from the section's capacitance and resistance (lumped). Traveling-wave electrodes are out of scope at first.
    d. Laser with integrated modulator: residual reflection from the modulator back into the laser.
    Data gap: the database has no electro-absorption or electro-optic coefficients. Each needs a cited source per material.
-7. **Basic photonic integrated circuits.** Components with S-matrices: straight and curved waveguides, directional coupler, multimode-interference
+7. **Basic photonic integrated circuits.** [Done in `pic.py` and `lateral.py`, Circuit tab. Open: amplifier saturation, reflections at joints, light returning into the laser.] Components with S-matrices: straight and curved waveguides, directional coupler, multimode-interference
    splitter, amplifier, modulator, grating mirror, ring, photodetector. The user connects them in a schematic; results are spectra, power along the path
    and total loss. Bends need the 2D solver in bent coordinates; splitters need mode propagation along the axis.
    Limits to keep: circuit level, steady state, one wavelength at a time. No mask layout, no 3D field simulation, no time-domain signals.

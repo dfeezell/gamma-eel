@@ -60,9 +60,10 @@ class Mode2D:
 class CrossSection:
     """x, z: node coordinates in nm, arrays (rows + 1, columns + 1), complex in an absorbing layer. eps: (rows, columns, 3),
     the permittivity for E along x, z and y. wall: "electric" or "magnetic", the condition on the left edge (a symmetry
-    plane); the other edges are electric walls."""
+    plane); the other edges are electric walls. radius (nm): the guide is bent with its center of curvature at x = -radius; x is then
+    radius ln(r / radius). That map leaves the equations unchanged if eps_z and mu_z are multiplied by J = exp(2 x / radius)."""
 
-    def __init__(self, x, z, eps, wavelength_nm, wall="electric", order=ORDER):
+    def __init__(self, x, z, eps, wavelength_nm, wall="electric", order=ORDER, radius=None):
         self.k0, self.p = 2 * np.pi / wavelength_nm, order
         self.x, self.z = np.asarray(x, complex) * self.k0, np.asarray(z, complex) * self.k0
         nr, nc = self.nr, self.nc = np.array(self.x.shape) - 1
@@ -88,14 +89,21 @@ class CrossSection:
         w = dA
         S = np.einsum("fq,gq,eq->efg", curl, curl, self._gw / self._det, optimize=True)
         T, G = self._T, self._G
+        J = 1.0
+        if radius:
+            q, r = [a.ravel() for a in np.meshgrid(gp, gp, indexing="ij")]
+            cx = [np.asarray(x, complex)[i:nr + i, j:nc + j].ravel()[:, None] for i in (0, 1) for j in (0, 1)]
+            J = np.exp(2 / radius * (cx[0] * (1 - q) * (1 - r) + cx[1] * q * (1 - r) + cx[2] * (1 - q) * r + cx[3] * q * r))
         self._Mx = np.einsum("efq,egq,eq->efg", T[:, 0], T[:, 0], w, optimize=True)
-        self._Mz = np.einsum("efq,egq,eq->efg", T[:, 1], T[:, 1], w, optimize=True)
+        self._Mz = np.einsum("efq,egq,eq->efg", T[:, 1], T[:, 1], w * J, optimize=True)
         self._My = np.einsum("fq,gq,eq->efg", ey, ey, w, optimize=True)
-        C = np.einsum("eafq,eagq,eq->efg", T, G, w, optimize=True)
-        K = np.einsum("eafq,eagq,eq->efg", G, G, w, optimize=True)
+        m = np.stack([np.broadcast_to(w / J, w.shape), w], 1)             # 1 / mu for the x and z part
+        C = np.einsum("eafq,eagq,eaq->efg", T, G, m, optimize=True)
+        K = np.einsum("eafq,eagq,eaq->efg", G, G, m, optimize=True)
+        N = np.einsum("eafq,eagq,eaq->efg", T, T, m, optimize=True)
         e = self.eps[:, :, None, None]
         Att = e[:, 0] * self._Mx + e[:, 1] * self._Mz - S
-        Bn = np.concatenate([np.concatenate([self._Mx + self._Mz, C], 2),
+        Bn = np.concatenate([np.concatenate([N, C], 2),
                              np.concatenate([C.transpose(0, 2, 1), K - e[:, 2] * self._My], 2)], 1)
         An = np.zeros_like(Bn)
         An[:, :nt, :nt] = Att
@@ -253,15 +261,16 @@ class CrossSection:
         self._Jit = np.array([[zr, -zq], [-xr, xq]]) / det               # inverse transpose of the Jacobian
         return det * w
 
-    def solve(self, target, count=6, tol=1e-6, keep=False):
+    def solve(self, target, count=6, tol=1e-6, keep=False, most=120, need=None):
         """The `count` modes with n_eff nearest to `target`: Arnoldi iteration with the inverse of A - target^2 B.
-        The matrices are symmetric, so the error of n_eff is of the order of tol squared. keep: hold on to the factors."""
+        The matrices are symmetric, so the error of n_eff is of the order of tol squared. keep: hold on to the factors.
+        need: function of n_eff that says which modes must have converged; only converged ones are returned then."""
         s = complex(target) ** 2
         f = self._factor(s)
         self._last = (s, f) if keep else None                     # for Follow
         op = lambda u: self._solve(f, self._apply(self._B, u))
         v = op(op(np.random.default_rng(1).standard_normal(self.ndof) * ~self.fixed + 0j))
-        most = min(120, self.ndof - 1)
+        most = min(most, self.ndof - 1)
         Q, H = np.zeros((most + 1, self.ndof), complex), np.zeros((most + 1, most), complex)
         Q[0] = v / np.linalg.norm(v)
         for m in range(1, most + 1):
@@ -275,7 +284,9 @@ class CrossSection:
             if m >= 2 * count + 4 and m % 4 == 0 or m == most:
                 mu, y = np.linalg.eig(H[:m, :m])
                 top = np.argsort(-np.abs(mu))[:count]
-                if np.all(abs(H[m, m - 1] * y[m - 1, top]) < tol * np.abs(mu[top])):
+                done = abs(H[m, m - 1] * y[m - 1, top]) < tol * np.abs(mu[top])
+                if np.all(done | ~need(np.sqrt(s + 1 / mu[top])) if need else done):
+                    top = top[done] if need else top
                     break
         else:
             raise ValueError("The two-dimensional mode solver did not converge.")

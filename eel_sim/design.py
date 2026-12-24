@@ -1,11 +1,11 @@
 """The saved design file (.eel.json, format "gamma-eel", version 2; 3 with a ridge; 4 with absorption by the wells' carriers;
-5 with heat flow; 6 with a DFB grating; 7 with DBR sections; 8 with sampled gratings; 9 with a modulator).
+5 with heat flow; 6 with a DFB grating; 7 with DBR sections; 8 with sampled gratings; 9 with a modulator; 10 with a circuit).
 
     cross_sections: [{name, substrate, regions: [{name, width_um, top, stack}], ridge}]     regions from left to right
                     ridge (version 3): etch, wall, insulator and metal settings, see ridge.py; its "heat": heat.py
     sections:       [{name, role, length_um, cross_section}]                          along the laser axis
     facets:         {R1, R2}                    null = plane-wave reflectance of the mode index
-    laser:          {eta_i, polarization, mode, lateral_mode, alpha_extra_cm, carrier_loss, grating, dbr, eam}
+    laser:          {eta_i, polarization, mode, lateral_mode, alpha_extra_cm, carrier_loss, grating, dbr, eam, pic}
     active_region:  gain curve settings (gain.report)
 
 A Fabry-Perot laser is one region in one section, and so is a DFB laser, whose grating (grating.py) fills that section. The passive
@@ -28,7 +28,7 @@ def to_file(d):
                               "regions": [{"name": "Stripe", "width_um": c.get("width_um"), "top": d["top"], "stack": d["stack"]}]}]
     out["sections"] = [{"name": "Gain section", "role": "gain", "length_um": c.get("length_um"), "cross_section": 0}]
     out["facets"] = {"R1": c.get("R1"), "R2": c.get("R2")}
-    out["laser"] = {k: c[k] for k in ("eta_i", "polarization", "mode", "lateral_mode", "alpha_extra_cm", "carrier_loss", "grating", "dbr", "eam") if k in c}
+    out["laser"] = {k: c[k] for k in ("eta_i", "polarization", "mode", "lateral_mode", "alpha_extra_cm", "carrier_loss", "grating", "dbr", "eam", "pic") if k in c}
     out["active_region"] = d.get("active_region") or {}
     if d.get("ridge"):
         out["version"] = 3
@@ -43,6 +43,8 @@ def to_file(d):
         out["version"] = 8 if "sampled" in (c["dbr"].get("front"), c["dbr"].get("rear")) else 7
     if (c.get("eam") or {}).get("enabled"):
         out["version"] = 9
+    if (c.get("pic") or {}).get("enabled"):
+        out["version"] = 10
     return out
 
 
@@ -54,8 +56,8 @@ def from_file(f):
         return {k: v for k, v in f.items() if k not in ("format", "version")}
     if f.get("format") != "gamma-eel":
         raise ValueError("This is not a GAMMA-EEL design file.")
-    if int(f.get("version", 0)) not in (2, 3, 4, 5, 6, 7, 8, 9):
-        raise ValueError(f"This file is version {f.get('version')}; this program reads versions 2 to 9. Update the program to open it.")
+    if int(f.get("version", 0)) not in (2, 3, 4, 5, 6, 7, 8, 9, 10):
+        raise ValueError(f"This file is version {f.get('version')}; this program reads versions 2 to 10. Update the program to open it.")
     xs, secs = f.get("cross_sections") or [], f.get("sections") or []
     if len(xs) != 1 or len(secs) != 1 or len(xs[0].get("regions") or []) != 1 or secs[0].get("role") != "gain":
         raise ValueError("This design has several lateral regions or sections along the axis. This version solves one stack in one gain section.")

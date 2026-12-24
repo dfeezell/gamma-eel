@@ -1,0 +1,308 @@
+{
+ "format": "gamma-eel",
+ "version": 10,
+ "name": "1.55 µm InGaAsP/InP ring filter (HHI 2002)",
+ "design_wavelength": 1550,
+ "temperature": 20,
+ "notes": "Source\n[1] D. G. Rabus, \"Realization of optical filters using ring resonators with integrated semiconductor optical amplifiers in GaInAsP/InP\", dissertation, TU Berlin (2002), free on depositonce.tu-berlin.de.\n\nOpen the Circuit tab to see the ring filter. This is a passive chip without wells, so the threshold tabs stay empty.\n\nFrom the dissertation\nLayers and compositions (Fig. 50, Sec. 4.1.1), 1.8 µm wide ribs etched 1.04 µm to the etch stop, ring radius 200 µm with the outer side of the bends etched deeply (Fig. 46), 260 µm long directional coupler with a gap of 0.9 µm, power coupling 0.26 (measured, Fig. 81), propagation loss 1.27 dB/cm, round-trip loss 1.6 dB (Sec. 5.1.2).\n\nChoices made here\nThe bends' radiation and joint losses are calculated. The coupler's extra loss of 1.1 dB is set so that the round trip loses the published 1.6 dB. The material above and beside the ribs is air.\n\nPublished values to compare with\nSpacing of the resonances 49 GHz (0.39 nm); this tool 48 GHz. Width of a dip 0.04 nm; this tool 0.040 nm. Depth above 20 dB; this tool 20 dB. The coupling and the round-trip loss come from the measurement, so this tests the circuit calculation and the group index, not the coupler.\nThree more rings of [1] agree in the same way, see README.\nWith the coupling left blank it is calculated from the gap. That gives a much weaker coupling than measured, because the floor of the real gap is etched less deeply than the field beside the ribs (Fig. 83), by an amount that is not published.",
+ "cross_sections": [
+  {
+   "name": "Cross-section 1",
+   "substrate": {
+    "name": "n-InP buffer (thick)",
+    "material": "InP",
+    "x": 0.0,
+    "y": 0.0,
+    "thickness": 0,
+    "thickness_unit": "nm",
+    "index_mode": "model",
+    "n_real": 3.5,
+    "n_imag": 0.0,
+    "real_index_only": false,
+    "absorption": 0.0,
+    "layer_type": "undoped",
+    "doping": 0,
+    "absorption_mode": "doping",
+    "sigma_fc": null,
+    "fca_model": "",
+    "color": null,
+    "grade": null,
+    "kind": "layer"
+   },
+   "regions": [
+    {
+     "name": "Stripe",
+     "width_um": null,
+     "top": {
+      "name": "Air",
+      "material": "Air",
+      "x": 0.0,
+      "y": 0.0,
+      "thickness": 0,
+      "thickness_unit": "nm",
+      "index_mode": "constant",
+      "n_real": 3.5,
+      "n_imag": 0.0,
+      "real_index_only": false,
+      "absorption": 0.0,
+      "layer_type": "p-type",
+      "doping": 1e+18,
+      "absorption_mode": "doping",
+      "sigma_fc": null,
+      "fca_model": "",
+      "color": null,
+      "grade": null,
+      "kind": "layer",
+      "n": 1.0
+     },
+     "stack": [
+      {
+       "name": "Cap",
+       "material": "InP",
+       "x": 0,
+       "y": 0,
+       "thickness": 200,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0,
+       "layer_type": "undoped",
+       "doping": 0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      },
+      {
+       "name": "Rib",
+       "material": "InGaAsP",
+       "x": 0.26,
+       "y": 0,
+       "thickness": 840,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0,
+       "layer_type": "undoped",
+       "doping": 0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      },
+      {
+       "name": "Etch stop",
+       "material": "InP",
+       "x": 0,
+       "y": 0,
+       "thickness": 20,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0,
+       "layer_type": "undoped",
+       "doping": 0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      },
+      {
+       "name": "Waveguide",
+       "material": "InGaAsP",
+       "x": 0.26,
+       "y": 0,
+       "thickness": 380,
+       "thickness_unit": "nm",
+       "index_mode": "model",
+       "n_real": 3.5,
+       "n_imag": 0.0,
+       "real_index_only": false,
+       "absorption": 0,
+       "layer_type": "undoped",
+       "doping": 0,
+       "absorption_mode": "manual",
+       "sigma_fc": null,
+       "fca_model": "",
+       "color": null,
+       "grade": null,
+       "kind": "layer"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "name": "Gain section",
+   "role": "gain",
+   "length_um": 1000,
+   "cross_section": 0
+  }
+ ],
+ "facets": {
+  "R1": null,
+  "R2": null
+ },
+ "laser": {
+  "polarization": "TE",
+  "pic": {
+   "enabled": true,
+   "guide": {
+    "width_um": 1.8,
+    "etch_nm": 1040,
+    "n_fill": 1.0,
+    "loss_dB_cm": 1.27,
+    "stack": null
+   },
+   "span_nm": 1.2,
+   "points": 4001,
+   "sweep": null,
+   "parts": [
+    {
+     "id": 1,
+     "type": "laser",
+     "x": 70,
+     "y": 210
+    },
+    {
+     "id": 2,
+     "type": "coupler",
+     "x": 380,
+     "y": 190,
+     "length_um": 260,
+     "kappa": 0.26,
+     "loss_dB": 1.11,
+     "gap_um": 0.9,
+     "name": "Coupler"
+    },
+    {
+     "id": 3,
+     "type": "bend",
+     "x": 580,
+     "y": 110,
+     "radius_um": 200,
+     "angle_deg": 180.0,
+     "deep": true
+    },
+    {
+     "id": 4,
+     "type": "guide",
+     "x": 380,
+     "y": 40,
+     "length_um": 260,
+     "flip": true
+    },
+    {
+     "id": 5,
+     "type": "bend",
+     "x": 190,
+     "y": 110,
+     "radius_um": 200,
+     "angle_deg": 180.0,
+     "deep": true,
+     "flip": true
+    },
+    {
+     "id": 6,
+     "type": "output",
+     "x": 720,
+     "y": 210
+    }
+   ],
+   "wires": [
+    [
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      1
+     ]
+    ],
+    [
+     [
+      2,
+      3
+     ],
+     [
+      6,
+      0
+     ]
+    ],
+    [
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      0
+     ]
+    ],
+    [
+     [
+      3,
+      1
+     ],
+     [
+      4,
+      0
+     ]
+    ],
+    [
+     [
+      4,
+      1
+     ],
+     [
+      5,
+      1
+     ]
+    ],
+    [
+     [
+      5,
+      0
+     ],
+     [
+      2,
+      0
+     ]
+    ]
+   ]
+  }
+ },
+ "active_region": {
+  "enabled": true,
+  "route": "J",
+  "curve": {
+   "custom": {
+    "J": [
+     68.3,
+     0,
+     413
+    ],
+    "N": null,
+    "well_nm": 6.5,
+    "label": "3 µm wide ridges with these wells (UCSB)",
+    "J_kind": "fitted to measured amplifiers",
+    "ref": "derived from the measured gain of 3 µm wide amplifiers, see Design Notes"
+   }
+  }
+ }
+}

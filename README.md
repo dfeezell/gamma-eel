@@ -5,7 +5,7 @@ Design tool for edge-emitting lasers, the companion of [GAMMA-VCSEL](https://git
 
 **This version** solves one layer stack in a Fabry-Perot cavity, and the two-dimensional mode of a ridge or buried heterostructure etched into it: TE and TM modes with loss, gain and substrate leakage,
 confinement factor, far field, heat flow for p-side up or p-side down mounting, losses by layer, threshold gain, efficiency, threshold current from a gain curve, output power and a first-order
-modulation estimate. A distributed-feedback (DFB) grating can fill the cavity, or a phase section and grating mirrors can be added (DBR laser), with sampled gratings if wanted (SGDBR laser). An electroabsorption or Mach-Zehnder modulator can follow the laser. Current flow is not solved yet.
+modulation estimate. A distributed-feedback (DFB) grating can fill the cavity, or a phase section and grating mirrors can be added (DBR laser), with sampled gratings if wanted (SGDBR laser). An electroabsorption or Mach-Zehnder modulator can follow the laser, and a circuit tab joins lasers, waveguides, couplers, rings and modulators. Current flow is not solved yet.
 `HANDOFF.md` is the original plan, with the stages that follow.
 
 ## Run it
@@ -24,6 +24,8 @@ modulation estimate. A distributed-feedback (DFB) grating can fill the cavity, o
 | `eel_sim/grating.py` | DFB lasers: coupling coefficient, modes, side-mode suppression, facet phases |
 | `eel_sim/dbr.py` | DBR and SGDBR lasers: passive sections, joints, grating mirrors, modes, tuning |
 | `eel_sim/eam.py` | Electroabsorption and Mach-Zehnder modulators behind the laser: absorption, chirp, bandwidth |
+| `eel_sim/lateral.py` | Etched waveguides for circuits: straight, bent, directional coupler, multimode-interference splitter |
+| `eel_sim/pic.py` | Photonic circuits: parts joined at their ports, spectra, power budget, sweeps |
 | `eel_sim/ridge.py` | Ridge cross-section: geometry, mesh, choice of mode, threshold |
 | `eel_sim/fem2d.py` | Full-vector finite-element modes of a cross-section, with its own direct solver (numpy only) |
 | `eel_sim/fabry_perot.py` | Threshold, efficiency, loss by layer, group index, warnings |
@@ -388,7 +390,30 @@ Reverse-biased section behind the laser (`eam.py`). Off by default. Nothing is f
 The last row is a clear miss: the calculation is 2.5 to 4 times too high if the whole voltage falls across the 350 nm. Spreading it over 550 nm brings 1500 and 1545 nm close, but the paper does not say whether that is so.
 Band gap and tail width matter most, so a measured table is better than the calculation where one exists. Excitons, band filling, heating, saturation and reflections back into the laser are left out.
 
+## Photonic circuits
+
+Scattering matrices of all parts, solved together at every wavelength (`pic.py`), with waveguide parts from the 2D solver (`lateral.py`).
+
+| Case | This tool | Compared with |
+|---|---|---|
+| Bent slab, radius 100 and 200 µm | index within 1e-5, loss within 1% | numerical integration of the exact equation |
+| Circuit without loss, with ring paths, grating and mirror | power conserved to 1e-9 | conservation |
+| Ring with one coupler, highest and lowest transmission | within 0.1% (highest) | closed formula, Coldren Example 6.6 |
+| Rabus 2002, 1.8 µm rib, 6 µm wide 2×2 splitter, length for equal outputs | 160 µm | 148.6 µm and 150 to 175 µm, two calculations there; 150 µm used in the devices |
+| Same work, four rings, spacing of the resonances | 47.9 / 91.6 / 89.7 / 54.6 GHz | 49 / 94 / 91.4 / 56 GHz, measured |
+| Same, width of a resonance | 0.040 / 0.126 / 0.127 / 0.076 nm | 0.04 / 0.137 / 0.12 / 0.08 nm, measured |
+| Same, depth of a resonance | 19.9 / 12.7 / 14.7 / 13.7 dB | above 20 / 13 / 14 / 14 dB, measured |
+| Same, coupler, length for complete crossing, gap 0.8 / 0.9 / 1.0 µm, gap etched as deep as the sides | 1.32 / 1.66 / 2.08 mm | 0.50 / 0.77 / 1.00 mm, fitted there to measurements |
+| Same, gap etched 90 nm less deeply (assumed) | 0.77 / 0.94 / 1.15 mm | same |
+
+For the rings the power coupling and the round-trip loss are the published ones, so they test the circuit solution and the group index. The coupler is a miss with an even etch depth; the dissertation says that its gaps are etched less deeply but not by how much, so the coupling cannot be tested.
+The common effective index method gives 0.31 / 0.39 / 0.48 mm for these couplers, about four times shorter than the 2D solver, so it is not used.
+Not compared with a measurement: bend loss. Left out: reflections at joints, amplifier saturation and noise, signals in time.
+
 ## References
+
+D. G. Rabus, dissertation, TU Berlin (2002), free on depositonce.tu-berlin.de. M. Heiblum, J. H. Harris, IEEE J. Quantum Electron. 11, 75 (1975).
+L. B. Soldano, E. C. M. Pennings, J. Lightwave Technol. 13, 615 (1995).
 
 W. Franz, Z. Naturforsch. 13a, 484 (1958). L. V. Keldysh, Sov. Phys. JETP 7, 788 (1958). B. R. Bennett, R. A. Soref, IEEE J. Quantum Electron. 23, 2159 (1987).
 B. R. Bennett, R. A. Soref, J. A. del Alamo, IEEE J. Quantum Electron. 26, 113 (1990). S. Adachi, J. Appl. Phys. 53, 8775 (1982).

@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from . import dbr, design, eam, export, fabry_perot, farfield, fca, gain, grating, heat, materials, ridge
+from . import dbr, design, eam, export, fabry_perot, farfield, fca, gain, grating, heat, materials, pic, ridge
 from .structure import Structure
 
 
@@ -241,6 +241,20 @@ def run_eam(design_json, base_json="null"):
         return ok({"eam": eam.analyze(_structure(design_json), json.loads(base_json or "null"))})
     except Exception as e:
         return fail(e)
+
+
+def run_pic(design_json, base_json="null"):
+    """The photonic circuit of this design; base_json as in run_dfb."""
+    try:
+        return ok({"pic": pic.analyze(_structure(design_json), json.loads(base_json or "null"))})
+    except Exception as e:
+        return fail(e)
+
+
+def pic_parts():
+    """What a circuit can be made of: ports, default values and example circuits."""
+    return ok({"sides": pic.SIDES, "names": pic.NAMES, "parts": pic.PARTS, "sweeps": pic.SWEEPS, "limits": pic.LIMITS, "guide": pic.lateral.GUIDE,
+               "examples": [{"key": k, "name": n, "circuit": c} for k, (n, c) in pic.EXAMPLES.items()]})
 
 
 def heat_materials():

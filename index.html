@@ -43,6 +43,7 @@
         <button data-act="tpl-gan_450nm_1qw_b_unipress2012">450 nm InGaN/GaN, 1 well, diode B (Unipress 2012)</button>
         <button data-act="tpl-inp_1550nm_sgdbr_ucsb">1.55 µm InGaAsP/InP widely tunable SGDBR laser (UCSB)</button>
         <button data-act="tpl-inp_1310nm_dbr_etri2019">1.31 µm InGaAsP/InP tunable DBR laser, buried (ETRI 2019)</button>
+        <button data-act="tpl-inp_1550nm_ring_hhi2002">1.55 µm InGaAsP/InP ring filter, passive circuit (HHI 2002)</button>
         <div class="menu-sep">Files</div>
         <button data-act="open">Open design (.eel.json)…</button>
         <button data-act="save">Save design (.eel.json)</button>
@@ -120,6 +121,7 @@
       <button data-tab="dfb">DFB</button>
       <button data-tab="dbr">DBR</button>
       <button data-tab="eam">Modulator</button>
+      <button data-tab="pic">Circuit</button>
       <button data-tab="layers">Layer Table</button>
       <button data-tab="materials">Materials</button>
       <button data-tab="notes">Design Notes</button>
@@ -382,6 +384,34 @@
       <div id="ea-out"></div>
     </div>
 
+    <div class="tab" id="tab-pic">
+      <div class="plot-opts">
+        <b>Waveguide</b>
+        <label title="Layers of all waveguides">Layers <select id="pc-stack" style="max-width:270px"><option value="">as in the DBR tab, or etched wells</option><option value="same">the whole stack</option><option value="etched">wells etched away, cladding regrown</option><option value="butt">regrown guide of the DBR tab</option></select></label>
+        <label>Width <input type="number" id="pc-w" step="any" style="width:56px"> µm</label>
+        <label title="Below the top of these layers. Blank: through all of them">Etch depth <input type="number" id="pc-etch" step="any" style="width:68px"> nm</label>
+        <label title="Refractive index of what surrounds the etched waveguide. 1 = air">Index beside it <input type="number" id="pc-fill" step="any" style="width:56px"></label>
+        <label title="Absorption and scattering in all waveguides. Bend losses are calculated and added">Loss <input type="number" id="pc-loss" step="any" style="width:52px"> dB/cm</label>
+      </div>
+      <div class="plot-opts"><label><b>Example</b> <select id="pc-ex"></select></label><span class="spacer"></span><button class="btn sm" id="pc-flip" title="Turn the selected part around">Flip</button><button class="btn sm" id="pc-dup">Duplicate</button><button class="btn sm" id="pc-del">Delete</button><button class="btn sm" id="pc-png">PNG</button><button class="btn sm" id="pc-svg">SVG</button></div>
+      <div class="plot-opts pc-add" id="pc-add"></div>
+      <div class="pc-wrap"><svg id="pc-canvas" tabindex="0" role="application" aria-label="Circuit schematic"></svg></div>
+      <div class="plot-opts" id="pc-form"></div>
+      <div class="plot-opts">
+        <button class="btn sm primary" id="pc-run">Solve circuit</button>
+        <label title="Range of the spectrum around the laser's wavelength">Spectrum over <input type="number" id="pc-span" step="any" style="width:56px"> nm</label>
+        <label title="More points resolve narrow resonances">with <input type="number" id="pc-pts" step="any" style="width:62px"> points</label>
+        <label title="Also vary one value and plot the output power">Sweep <select id="pc-sw-part" style="max-width:170px"></select></label>
+        <label class="pc-sw"><select id="pc-sw-par"></select></label>
+        <label class="pc-sw">from <input type="number" id="pc-sw-a" step="any" style="width:62px"></label><label class="pc-sw">to <input type="number" id="pc-sw-b" step="any" style="width:62px"> <span id="pc-sw-u"></span></label>
+        <span class="spacer"></span><button class="btn sm" id="pc-csv">CSV</button>
+      </div>
+      <div id="pc-kpis" class="kpis"></div>
+      <div id="plot-pic-s" class="plot short" style="height:350px;display:none"></div>
+      <div id="plot-pic-w" class="plot short" style="height:320px;display:none"></div>
+      <div id="pc-out"></div>
+    </div>
+
     <div class="tab" id="tab-layers">
       <div class="plot-opts"><span id="layers-note"></span><span class="spacer"></span><button class="btn sm" data-act="csv-structure">CSV</button></div>
       <div id="layer-table" class="table-wrap"></div>
@@ -410,7 +440,7 @@
     <div class="tab" id="tab-about"><div class="prose">
 <h2>What this version solves</h2>
 <p>One layer stack, uniform along the stripe, in a Fabry-Perot cavity, and the two-dimensional modes of a ridge or a buried heterostructure made from it. Set λ and the cavity at the top, build the stack at the left (click a layer to edit it, drag to move it) and read the results in the tabs. Every edit is solved at once.</p>
-<p>A DFB grating can fill the whole length of the cavity. A DBR laser adds a phase section and grating mirrors, and an SGDBR laser samples them. A modulator can follow a DFB or DBR laser. Current flow is not solved yet. The threshold current assumes uniform current under the stripe width; the Cross-Section tab can add current beside a ridge.</p>
+<p>A DFB grating can fill the whole length of the cavity. A DBR laser adds a phase section and grating mirrors, and an SGDBR laser samples them. A modulator can follow a DFB or DBR laser, and the Circuit tab joins lasers, waveguides, splitters, rings and modulators. Current flow is not solved yet. The threshold current assumes uniform current under the stripe width; the Cross-Section tab can add current beside a ridge.</p>
 <h2>Waveguide mode</h2>
 <p>In each layer the field obeys</p>
 <span class="eq">d²u/dz² + k<sub>0</sub>²(n² − n<sub>eff</sub>²) u = 0</span>
@@ -476,6 +506,13 @@
 <p><b>Mach–Zehnder modulator.</b> The light is split equally into two arms. The voltage turns the phase in one arm; the other stays at the on voltage. V<sub>π</sub> turns it by half a wave. The couplers are ideal.</p>
 <p><b>Bandwidth.</b> The junction and the pad are one capacitor charged through the resistance. Heating, saturation at high power and light reflected back into the laser are left out.</p>
 <p>Checked against a 400 µm modulator on the layers of the SGDBR template (Sysak et al., 2006): the extinction agrees within 3 dB from 1533 to 1560 nm and −2 to −4.5 V, and the bandwidth is 3.9 to 4.5 GHz against 4 GHz. For an undoped 350 nm guide (Morrison et al. [19]) the calculated absorption at −6 V is 2 to 4 times too high, so use a measured table for thin undoped guides where you can.</p>
+<h2>Photonic circuits</h2>
+<p>The Circuit tab joins parts at their ports. Choose an example or add parts, click two ports to connect them, and press “Solve circuit”. Every part is described by the waves entering and leaving its ports [1, Ch. 3], and all parts are solved together, so rings, mirrors and interferometers include every round trip.</p>
+<p><b>Waveguides.</b> The passive layers are etched to a ridge and solved in 2D. A bend is mapped to a straight guide with a tilted index profile [1, Eq. 7.55; 21], which gives its radiation loss and the loss at its two joints. A directional coupler uses the even and the odd mode of the pair [1, Sec. 6.4]. A splitter follows all modes of its wide section [22].</p>
+<p><b>Couplers are sensitive.</b> The coupling depends strongly on the gap and on how deep the gap is etched. Published rib couplers were coupled 2 to 3 times more strongly than an evenly etched gap gives. If you know the measured power coupling, type it in.</p>
+<p><b>Laser, amplifier, modulator.</b> The laser takes its power and wavelength from this design's DBR or DFB laser unless you enter them. The modulator uses the settings of the Modulator tab. An amplifier has a fixed gain without saturation or noise.</p>
+<p><b>Left out.</b> Light reflected at joints and splitters, crosstalk, roughness, heat, signals that change with time, and light returning into the laser. One polarization and one lateral mode are followed. For a photonic chip layout or fast signals use a dedicated tool.</p>
+<p>Checked against four ring filters of the Heinrich Hertz Institute [23]: with the published coupling and loss, the spacing of the resonances agrees within 3%, their width within 9% and their depth within 1 dB.</p>
 <h2>Limits to keep in mind</h2>
 <p>Facet reflectance defaults to the plane-wave value at n<sub>eff</sub>; the confined mode's own reflectance differs somewhat. The group index follows the index models, which are least reliable close to the band gap of the wells. Layers with a fixed index have no dispersion. The nitride models are for light polarized perpendicular to the c-axis.</p>
 <h2>Sources</h2>
@@ -499,6 +536,9 @@
 <p>[18] I. Vurgaftman, J. R. Meyer, L. R. Ram-Mohan, J. Appl. Phys. 89, 5815 (2001): matrix elements.</p>
 <p>[19] G. B. Morrison et al., Solid-State Electron. 51, 16 (2007).</p>
 <p>[20] B. R. Bennett, R. A. Soref, J. A. del Alamo, IEEE J. Quantum Electron. 26, 113 (1990).</p>
+<p>[21] M. Heiblum, J. H. Harris, IEEE J. Quantum Electron. 11, 75 (1975).</p>
+<p>[22] L. B. Soldano, E. C. M. Pennings, J. Lightwave Technol. 13, 615 (1995).</p>
+<p>[23] D. G. Rabus, dissertation, TU Berlin (2002).</p>
 <p>Each index model, doping-absorption model and gain curve lists its own reference: see the Materials tab, the layer editor and the Gain &amp; Current tab. Each template lists its papers in Design Notes. The engine and interface are adapted from <a href="https://github.com/dfeezell/GAMMA-VCSEL" target="_blank" rel="noopener">GAMMA-VCSEL</a>.</p>
     </div></div>
   </section>
@@ -517,5 +557,6 @@
 <script src="web/dfb.js"></script>
 <script src="web/dbr.js"></script>
 <script src="web/eam.js"></script>
+<script src="web/pic.js"></script>
 </body>
 </html>

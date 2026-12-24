@@ -21,7 +21,7 @@ def solve(d):
 def test_examples_round_trip_through_the_file(path):
     f = json.loads(path.read_text("utf-8"))
     r = f["cross_sections"][0].get("ridge") or {}
-    assert f["version"] == (9 if (f["laser"].get("eam") or {}).get("enabled") else 8 if (f["laser"].get("dbr") or {}).get("rear") == "sampled" else 7 if "dbr" in f["laser"] else 5 if (r.get("heat") or {}).get("enabled") else 3 if r else 2) and f["notes"]
+    assert f["version"] == (10 if (f["laser"].get("pic") or {}).get("enabled") else 9 if (f["laser"].get("eam") or {}).get("enabled") else 8 if (f["laser"].get("dbr") or {}).get("rear") == "sampled" else 7 if "dbr" in f["laser"] else 5 if (r.get("heat") or {}).get("enabled") else 3 if r else 2) and f["notes"]
     assert design.to_file(design.from_file(f)) == f
 
 
@@ -33,7 +33,7 @@ def test_starter_file_still_opens():
 def test_designs_this_version_cannot_solve_are_refused():
     for change in (lambda f: f["sections"].append({"name": "Mirror", "role": "grating", "length_um": 100, "cross_section": 0}),
                    lambda f: f["cross_sections"][0]["regions"].append(f["cross_sections"][0]["regions"][0]),
-                   lambda f: f.update(version=10), lambda f: f.update(format="vcsel-sim")):
+                   lambda f: f.update(version=11), lambda f: f.update(format="vcsel-sim")):
         f = json.loads(json.dumps(INP))
         change(f)
         with pytest.raises(ValueError):

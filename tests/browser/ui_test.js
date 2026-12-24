@@ -125,6 +125,24 @@ const { chromium } = require("playwright"); const fs = require("fs"), path = req
   await pg.selectOption("#ea-type", "mz"); await settle(); await set("#ea-len", 1000); const e2 = await ea(); assert(!e2.e && e2.r.V_pi > 1.5 && e2.r.V_pi < 3.5 && await pg.isDisabled("#ea-model"), JSON.stringify(e2)); await pg.evaluate(() => document.querySelector("#ea-on").scrollIntoView({ block: "center" })); await shot("8-eam-mz");
   await pg.selectOption("#ea-type", "ea"); await settle(); await pg.selectOption("#ea-model", "table"); await settle(); assert(/two or more points/.test((await ea()).e));
   await pg.evaluate(() => { const b = document.querySelector("#ea-table"); b.value = "0, 5\n2, 60\n5, 150"; b.dispatchEvent(new Event("change")); }); await settle(); const e3 = await ea(); assert(!e3.e && Math.abs(e3.r.alpha_off - 90) < 0.1, JSON.stringify(e3)); await shot("8-eam-measured");
+  // circuits: the published ring filter, an example, and editing the schematic by hand
+  const pc = () => pg.evaluate(() => ({ e: PC.error, r: PC.data && PC.data.results, o: PC.data && PC.data.outputs.map((x) => ({ ...x, dB: 0 })), n: picOf(S.design).parts.length, w: picOf(S.design).wires.length, stale: PC.key !== picKey() }));
+  const solve = async () => { await pg.click("#pc-run"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !BUSY.n, null, { timeout: 120000 }); };
+  await act("tpl-inp_1550nm_ring_hhi2002"); await settle(); await tab("pic"); await shot("8-pic-ring"); const t6 = Date.now(); await solve(); console.log("ring circuit in", Date.now() - t6, "ms"); const c1 = await pc();
+  assert(!c1.e && Math.abs(c1.o[0].fsr_nm - 0.383) < 0.004 && Math.abs(c1.o[0].fwhm_nm - 0.04) < 0.002, JSON.stringify(c1)); await shot("8-pic-ring-solved");
+  await pg.evaluate(() => document.querySelector("#plot-pic-s").scrollIntoView({ block: "start" })); await shot("8-pic-ring-plot");
+  await act("tpl-inp_1550nm_sgdbr_ucsb"); await settle(); await tab("pic"); await pg.selectOption("#pc-ex", "mzm"); await settle(); const t7 = Date.now(); await solve(); console.log("Mach-Zehnder circuit in", Date.now() - t7, "ms"); const c2 = await pc();
+  assert(!c2.e && c2.r.source.kind === "DBR" && c2.r.total_dB > 1 && c2.r.total_dB < 3 && c2.n === 6, JSON.stringify(c2)); await pg.evaluate(() => document.querySelector("#pc-ex").scrollIntoView({ block: "center" })); await shot("8-pic-mzm"); await pg.evaluate(() => document.querySelector("#plot-pic-w").scrollIntoView({ block: "center" })); await shot("8-pic-mzm-sweep");
+  { const dl = pg.waitForEvent("download"); await pg.click("#pc-csv"); await (await dl).saveAs("/tmp/_eel.csv"); const x = fs.readFileSync("/tmp/_eel.csv", "utf8"); assert(x.includes("Arm 1") && x.includes("back_to_laser_dB") && !/undefined|NaN/.test(x)); }
+  { const dl = pg.waitForEvent("download"); await pg.click("#pc-svg"); await (await dl).saveAs("/tmp/_eel.svg"); const x = fs.readFileSync("/tmp/_eel.svg", "utf8"); assert(x.startsWith("<svg") && x.includes("Arm 2") && !/undefined|NaN/.test(x)); }
+  await pg.evaluate(() => document.querySelector("#pc-canvas").scrollIntoView({ block: "center" }));
+  const hit = async (sel) => { const b = await pg.locator(sel).boundingBox(); await pg.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
+  await hit('[data-part="5"] > rect'); await pg.click("#pc-del"); await settle(); let c3 = await pc(); assert(c3.n === 5 && c3.w === 3 && c3.stale, JSON.stringify(c3));
+  await hit('[data-port="3/1"]'); await hit('[data-port="6/0"]'); await settle(); c3 = await pc(); assert(c3.w === 4); 
+  { const b = await pg.locator('[data-part="6"] > rect').boundingBox(); await pg.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await pg.mouse.down(); await pg.mouse.move(b.x + b.width / 2 + 60, b.y + b.height / 2 + 40, { steps: 4 }); await pg.mouse.up(); await settle(); }
+  assert(await pg.evaluate(() => { const q = picOf(S.design).parts.find((x) => x.id === 6); return q.x > 770 && q.y > 150; }));
+  await hit('[data-part="3"] > rect'); await pg.click('[data-add="mirror"]'); await settle(); await solve(); c3 = await pc(); assert(!c3.e && c3.n === 6 && c3.r.warnings.some((x) => /open ports/.test(x)), JSON.stringify(c3)); await shot("8-pic-edited");
+  const sp = await act("save"); await sp.saveAs("/tmp/_eel10.json"); assert.equal(JSON.parse(fs.readFileSync("/tmp/_eel10.json")).version, 10);
   await act("tpl-inp_1300nm_8qw_buried_att1991"); await settle(); await tab("ridge"); await shot("9-buried-drawn");
   assert((await pg.inputValue("#rg-kind")) === "buried" && !(await pg.isVisible("#rg-ins")) && await pg.isVisible("#rg-fill") && !(await pg.isVisible("#rg-low")));
   await pg.selectOption("#rg-show", "both"); await pg.click("#rg-run"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !BUSY.n, null, { timeout: 120000 }); await pg.waitForTimeout(300);

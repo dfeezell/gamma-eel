@@ -72,7 +72,7 @@ function eamChanged() { if ($("#tab-eam").classList.contains("active")) renderEa
 function renderEam() {
   eamFromDesign();
   const on = !!eamOf(S.design).enabled, base = on ? dfbBase() : null; let key = "";
-  if (on) { const d = stripIds(S.design); delete d.notes; delete d.name; key = JSON.stringify([d, base]); }
+  if (on) { const d = stripIds(S.design); delete d.notes; delete d.name; d.cavity = { ...d.cavity }; delete d.cavity.pic; key = JSON.stringify([d, base]); }
   if (key !== EA.key) {
     EA.key = key; EA.error = ""; EA.data = null;
     if (on) try { EA.data = call("run_eam", designJSON(), JSON.stringify(base)).eam; } catch (e) { EA.error = e.message; }

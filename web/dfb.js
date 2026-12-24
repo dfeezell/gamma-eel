@@ -79,7 +79,7 @@ function dfbFromDesign() {
   $$("#tab-dfb .df-ph").forEach((el) => (el.style.display = cut ? "" : "none")); $("#df-ph-bar").style.display = on && cut ? "" : "none";
 }
 function dfbPhaseKey() { const d = JSON.parse(stripKey()); delete d.cavity.grating.phase1_deg; delete d.cavity.grating.phase2_deg; delete d.cavity.grating.bias; return JSON.stringify([d, dfbBase()]); }
-function stripKey() { const d = stripIds(S.design); d.cavity = { ...d.cavity, grating: { ...dfbOf(S.design) } }; delete d.cavity.eam; delete d.notes; delete d.name; return JSON.stringify(d); }
+function stripKey() { const d = stripIds(S.design); d.cavity = { ...d.cavity, grating: { ...dfbOf(S.design) } }; delete d.cavity.eam; delete d.cavity.pic; delete d.notes; delete d.name; return JSON.stringify(d); }
 function dfbChanged() { if ($("#tab-dfb").classList.contains("active")) renderDfb(); }
 function renderDfb() {
   dfbFromDesign();
