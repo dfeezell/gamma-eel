@@ -127,8 +127,17 @@ follow its procedure (GaN index shifted by the difference in band gap) from this
 | Of which in the gold contact | 6.2 / 7.3 cm⁻¹ | 1.1 / 1.4 cm⁻¹ |
 
 With this tool's own InGaN model the shares are 0.0108 and 0.0118. The paper gives no cavity length or facet reflectance, and its measured
-thresholds (about 28 and 17.5 kA/cm²) are two to three times what the library's c-plane gain curve gives (14.3 and 6.7 kA/cm²), so these templates
+thresholds (about 28 and 17.5 kA/cm²) are two to three times what the library's c-plane gain curve gives (12.7 and 5.9 kA/cm²), so these templates
 test the waveguide only.
+
+c-plane GaN gain curve against Ryu et al. (2008), five lengths of a one-well, 445 nm ridge laser. The curve, confinement (0.007), loss
+(10.5 cm⁻¹) and injection efficiency (0.89) are all the paper's, so this is a consistency check. The paper gives no layer table, so there is no template.
+
+| Length | Threshold at the contact, curve / measured |
+|---|---|
+| 650 µm | 1.87 / 1.86 kA/cm² |
+| 1050 µm | 1.50 / 1.52 kA/cm² |
+| 1450 µm | 1.36 / 1.38 kA/cm² |
 
 InP template, 1.31 µm superlattice, against Babichev et al. (2024): threshold 1.38 kA/cm² here and about 1.4 measured, external efficiency 0.35
 and 0.37, at 1 mm. The gain curve, loss and efficiency come from the same lasers, so this is a consistency check.
@@ -148,6 +157,8 @@ A. Knauer et al., Semicond. Sci. Technol. 20, 621 (2005).
 G. Erbert et al., IEEE J. Sel. Topics Quantum Electron. 11, 1217 (2005); F. Bugge et al., IEEE Photon. Technol. Lett. 17, 1145 (2005).
 
 R. M. Farrell et al., Appl. Phys. Lett. 99, 171115 (2011).
+
+H. Y. Ryu et al., Appl. Phys. Lett. 93, 011105 (2008).
 
 G. Muzioł et al., Acta Phys. Pol. A 122, 1031 (2012).
 

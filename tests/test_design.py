@@ -1,5 +1,6 @@
 """The saved file format, the loss split, and the entry points the browser calls."""
 import json
+import math
 import pathlib
 
 import numpy as np
@@ -173,6 +174,17 @@ def test_m_plane_gan_laser_against_its_length_study():
         assert eta_d_inv is None or 1 / r["eta_d"] == pytest.approx(eta_d_inv, rel=0.04)
         t = gain.threshold(r["modal_gain_th"] / 0.087, 3, 8.0, curve, eta_i=0.66)
         assert t["J_th_terminal"] / 1e3 == pytest.approx(j_kA, rel=0.05)
+
+
+def test_ryu_c_plane_curve_returns_its_own_lasers():
+    """Ryu et al., Appl. Phys. Lett. 93, 011105 (2008): the fit, with the paper's confinement, loss and efficiency, gives back the
+    threshold current densities (at the contact) and slopes measured on the same lasers, read from its figures. Not a prediction."""
+    curve = gain.curve({"key": "ingan_25A_ryu"})
+    for length, j_kA, eta_d_inv in ((650, 1.86, 3.6), (850, 1.64, 4.1), (1050, 1.52, 5.0), (1250, 1.41, 5.8), (1450, 1.38, 6.35)):
+        alpha_m = math.log(1 / (0.56 * 0.95)) / (2 * length * 1e-4)
+        t = gain.threshold((10.5 + alpha_m) / 0.007, 1, 2.5, curve, eta_i=0.89)
+        assert t["J_th_terminal"] / 1e3 == pytest.approx(j_kA, rel=0.05)
+        assert (10.5 + alpha_m) / alpha_m / 0.89 == pytest.approx(eta_d_inv, rel=0.06)
 
 
 def test_thick_cladding_keeps_the_mode_and_its_overlap():

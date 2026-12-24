@@ -138,9 +138,11 @@ LIBRARY = {
     "ingan_25A_ryu": dict(
         label="In0.15Ga0.85N 25 Å QW, c-plane (≈445 nm)", system="GaN", well_nm=2.5, wavelength_nm=445,
         N=None, N2=(8.0, 2400),
-        J=(300, 0, 1200), J_kind="measured on ridge lasers (two-parameter)",
-        ref=REF_COLDREN + "; current fit from H. Y. Ryu et al., Appl. Phys. Lett. 93 (2008)",
-        note="Current fit measured on ridge lasers; carrier-density fit two-parameter only."),
+        J=(267, 0, 1200), J_kind="measured on ridge lasers (two-parameter)",
+        ref=REF_COLDREN + "; current fit from H. Y. Ryu et al., Appl. Phys. Lett. 93, 011105 (2008)",
+        note="Fit to one-well, 445 nm ridge lasers. The paper gives a transparency current density of 300 A/cm² at the contact; "
+             "it is multiplied here by the paper's injection efficiency, 0.89, to give the current reaching the well. The material gain "
+             "rests on the authors' calculated confinement factor of 0.007. Carrier-density fit two-parameter only."),
 }
 
 
