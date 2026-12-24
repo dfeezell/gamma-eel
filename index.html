@@ -262,6 +262,10 @@
 <h2>Threshold, efficiency and current</h2>
 <span class="eq">Γg<sub>th</sub> = α<sub>i</sub> + α<sub>m</sub>,&nbsp; α<sub>m</sub> = ln(1/(R<sub>1</sub>R<sub>2</sub>))/(2L),&nbsp; η<sub>d</sub> = η<sub>i</sub>α<sub>m</sub>/(α<sub>i</sub> + α<sub>m</sub>)</span>
 <p>From [1, Eq. 2.25 and Ch. 2, 3 and 5]. J is the current density that reaches the wells, J = η<sub>i</sub>I/A, as in [1]. Gain curves are the logarithmic fits of [1, Tables 4.4 and 4.5]. The absorption that an index model gives for the wells is left out, because the gain curve already describes it.</p>
+<h2>How far to trust the threshold</h2>
+<p>The mode solver is accurate: a separate finite-element calculation gives the same index and loss for every template. The inputs set the error. Internal loss beyond doping, injection efficiency and the gain curve are entered, not predicted.</p>
+<p>Where a gain curve from other lasers was used, InP and GaAs thresholds came within about 15% of measurement. Expect a larger error when each well must supply a high gain, as with few wells, wells beside the waveguide core or short lasers. For one or two wells, 5 cm⁻¹ more loss raised the threshold by 44 to 57% in three templates. No GaN threshold has been predicted from another laser's curve and confirmed.</p>
+<p>The temperature changes only the refractive indices that depend on it. The gain curve stays as entered, so the threshold does not follow the temperature.</p>
 <h2>Limits to keep in mind</h2>
 <p>Facet reflectance defaults to the plane-wave value at n<sub>eff</sub>; the confined mode's own reflectance differs somewhat. The group index follows the index models, which are least reliable close to the band gap of the wells. Layers with a fixed index have no dispersion. The nitride models are for light polarized perpendicular to the c-axis.</p>
 <h2>Sources</h2>

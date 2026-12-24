@@ -103,6 +103,9 @@ GaAs template, 1150 nm, thick GaAs waveguide, against Erbert et al. (2005). The 
 | Threshold current density, 1 mm (fitted laser) | 334 A/cm² | 310 A/cm², measured |
 | Threshold current density, 4 mm, coated | 152 A/cm² | 200 A/cm², measured |
 
+The gap at 4 mm is not in the waveguide: the paper's own fit to its length study (110 A/cm², 11 cm⁻¹) also gives 154 A/cm². That study used short pulses on
+unmounted, uncoated lasers, and the 4 mm lasers were coated, mounted and run continuously.
+
 GaN template, 412 nm, m-plane, three wells, against Farrell et al. (2011), 15 µm ridges. The gain curve, loss and efficiency come from the
 same lasers, so only the confinement is an independent test:
 
@@ -147,6 +150,35 @@ of these. Its authors calculate that most holes stay in the p-side well, which i
 
 InP template, 1.31 µm superlattice, against Babichev et al. (2024): threshold 1.38 kA/cm² here and about 1.4 measured, external efficiency 0.35
 and 0.37, at 1 mm. The gain curve, loss and efficiency come from the same lasers, so this is a consistency check.
+
+## How far to trust the one-dimensional results
+
+**Mode solver.** All 13 templates were solved again with separate one-dimensional finite elements (absorbing outer layers, two meshes, extrapolated). n_eff agrees
+within 3 × 10⁻⁶ and the loss within 0.012 cm⁻¹ or better. Errors come from the inputs, not from the solver.
+
+**Indices.** At 1550 nm this tool gives 3.165 for InP and 3.364 for InGaAsP with a 1.25 µm gap; the JePPIX foundry manual lists 3.17 and 3.36 (its source may share
+data with this tool's model). The composition model for thin wells is the uncertain part. The only measured check found is Raring et al. (2004): the modal gain
+coefficients of centered and offset wells are 140 and 20 cm⁻¹, a ratio of 7.0. The confinement ratio is 8.9 with the paper's indices and 13.7 with this tool's
+(this assumes both sets of wells have the same material gain). For wells beside the waveguide core, take the confinement as uncertain by up to 40%.
+
+**Raring's offset wells, 1802 against 1246 A/cm².** The confinement (0.0146 against the paper's 0.016) explains about half of the gap: with 0.016 it is
+1522 A/cm². The rest is the gain curve, which is the centered wells' (43 A/cm², 1140 cm⁻¹) and not the offset wells' (41 A/cm², 1250 cm⁻¹).
+
+**What an input error does to the threshold current density (%).** Core index: all layers above the cladding's index.
+
+| Template | Core index +0.01 | Well index −0.05 | Loss +5 cm⁻¹ | η_i −0.1 | J_tr +20% | g_0 −20% |
+|---|---|---|---|---|---|---|
+| InP, 6 wells | −2 | +4 | +6 | +17 | +20 | +19 |
+| InP, 10 centered wells | −1 | +2 | +3 | +13 | +20 | +7 |
+| InP, 7 offset wells | 0 | +3 | +8 | +15 | +20 | +14 |
+| InP, 5 offset wells | +7 | +16 | +35 | +14 | +20 | +61 |
+| GaAs 808 nm, 1 well | −1 | +3 | +46 | +13 | +20 | +27 |
+| GaAs 1150 nm, 2 wells | 0 | +6 | +57 | +13 | +20 | +32 |
+| GaN 412 nm, 3 wells | −4 | +8 | +13 | +18 | +8 | +15 |
+| GaN 450 nm, 1 well | −5 | +9 | +44 | +14 | +20 | +105 |
+
+Not predicted at all: internal loss beyond doping, injection efficiency, the gain curve, and its change with temperature or wavelength. Changing the temperature
+changes only the indices that depend on it, so the threshold's temperature dependence is not modeled.
 
 ## Cross-section (2D): ridge
 
@@ -221,6 +253,8 @@ the four uncoated lasers of Fig. 1, so only the coated ones are a test:
 Limits: all current passes through the wells in the mesa. Leakage around it, recombination at its walls, scattering there and heat are not calculated.
 
 ## References
+
+JePPIX design manual, Part 5, Appendix B, Table B.1 (2025).
 
 W. T. Tsang et al., Appl. Phys. Lett. 59, 3084 (1991). E. Simsek, arXiv:2604.12014 (2026).
 

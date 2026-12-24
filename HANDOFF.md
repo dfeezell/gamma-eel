@@ -66,7 +66,7 @@ substrate side is known. Ask Danny for the original paper (Kawaguchi et al., Pro
 
 Stage 1 is done and stage 2's ridge and buried heterostructure are in `eel_sim/ridge.py` and `fem2d.py`: full-vector finite elements with an own numpy solver, so SciPy is not
 needed. The effective-index method only sets where the solver starts. A measured ridge laser (Redaelli) and a buried one (Tsang) are templates. Next: far field.
-Danny also wants to come back to how far the 1D version can be trusted.
+The review of the 1D version is in README, "How far to trust the one-dimensional results".
 
 ## Where it is going
 
