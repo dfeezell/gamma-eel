@@ -70,7 +70,7 @@ function ridgeFromDesign() {
 // show the lateral mode the design asks for, or the lowest one when the ridge does not hold it
 function ridgePick() { const n = S.design.cavity.lateral_mode || 0; RG.data = RG.all.find((m) => m.results.lateral_mode === n) || RG.all[0] || null; }
 // everything the 2D result depends on; the name, the notes and the mode shown do not count
-function ridgeKey() { const d = stripIds(S.design); d.cavity = { ...d.cavity }; delete d.cavity.lateral_mode; delete d.cavity.grating; delete d.cavity.dbr; delete d.notes; delete d.name; if (d.ridge) { d.ridge = { ...d.ridge }; delete d.ridge.heat; } return JSON.stringify(d); }
+function ridgeKey() { const d = stripIds(S.design); d.cavity = { ...d.cavity }; delete d.cavity.lateral_mode; delete d.cavity.grating; delete d.cavity.dbr; delete d.cavity.eam; delete d.notes; delete d.name; if (d.ridge) { d.ridge = { ...d.ridge }; delete d.ridge.heat; } return JSON.stringify(d); }
 const ridgeStale = () => RG.data && RG.key !== ridgeKey();
 function ridgeChanged() { if ($("#tab-ridge").classList.contains("active")) renderRidge(); }
 

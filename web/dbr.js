@@ -119,7 +119,7 @@ function dbrChanged() { if ($("#tab-dbr").classList.contains("active")) renderDb
 function renderDbr() {
   dbrFromDesign();
   const on = !!dbrOf(S.design).enabled, base = on ? dfbBase() : null; let key = "";
-  if (on) { const d = stripIds(S.design); delete d.notes; delete d.name; d.cavity = { ...d.cavity }; delete d.cavity.grating; key = JSON.stringify([d, base]); }
+  if (on) { const d = stripIds(S.design); delete d.notes; delete d.name; d.cavity = { ...d.cavity }; delete d.cavity.grating; delete d.cavity.eam; key = JSON.stringify([d, base]); }
   if (key !== DB.key) {
     DB.key = key; DB.error = ""; DB.data = null;
     if (on) try { DB.data = call("run_dbr", designJSON(), JSON.stringify(base)).dbr; } catch (e) { DB.error = e.message; }

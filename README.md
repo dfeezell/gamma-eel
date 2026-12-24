@@ -5,7 +5,7 @@ Design tool for edge-emitting lasers, the companion of [GAMMA-VCSEL](https://git
 
 **This version** solves one layer stack in a Fabry-Perot cavity, and the two-dimensional mode of a ridge or buried heterostructure etched into it: TE and TM modes with loss, gain and substrate leakage,
 confinement factor, far field, heat flow for p-side up or p-side down mounting, losses by layer, threshold gain, efficiency, threshold current from a gain curve, output power and a first-order
-modulation estimate. A distributed-feedback (DFB) grating can fill the cavity, or a phase section and grating mirrors can be added (DBR laser), with sampled gratings if wanted (SGDBR laser). Modulator sections and current flow are not solved yet.
+modulation estimate. A distributed-feedback (DFB) grating can fill the cavity, or a phase section and grating mirrors can be added (DBR laser), with sampled gratings if wanted (SGDBR laser). An electroabsorption or Mach-Zehnder modulator can follow the laser. Current flow is not solved yet.
 `HANDOFF.md` is the original plan, with the stages that follow.
 
 ## Run it
@@ -23,6 +23,7 @@ modulation estimate. A distributed-feedback (DFB) grating can fill the cavity, o
 | `eel_sim/heat.py` | Heat flow in the cross-section, thermal conductivities, output power with self-heating |
 | `eel_sim/grating.py` | DFB lasers: coupling coefficient, modes, side-mode suppression, facet phases |
 | `eel_sim/dbr.py` | DBR and SGDBR lasers: passive sections, joints, grating mirrors, modes, tuning |
+| `eel_sim/eam.py` | Electroabsorption and Mach-Zehnder modulators behind the laser: absorption, chirp, bandwidth |
 | `eel_sim/ridge.py` | Ridge cross-section: geometry, mesh, choice of mode, threshold |
 | `eel_sim/fem2d.py` | Full-vector finite-element modes of a cross-section, with its own direct solver (numpy only) |
 | `eel_sim/fabry_perot.py` | Threshold, efficiency, loss by layer, group index, warnings |
@@ -368,7 +369,31 @@ For the Verrinder laser the group index (3.65) comes from the paper's own calcul
 A 3 µm ridge of this InP platform needs about 3.5 times the current density of a 50 µm wide laser for the same gain. Changing the mirrors, losses and injection efficiency within reason gives 18 mA at most, so the gap lies in the narrow gain section.
 Spreading current and diffusing carriers are likely reasons, but the papers do not separate them. A curve from wide lasers can therefore predict a narrow ridge badly.
 
+## Modulators
+
+Reverse-biased section behind the laser (`eam.py`). Off by default. Nothing is fitted to the measurements below.
+
+| Case | This tool | Compared with |
+|---|---|---|
+| Kramers-Kronig integral | within 1e-5 | an oscillator with a known index and absorption |
+| UCSB 2006, 400 µm, extinction at -2 / -3 / -4.5 V, 1533 nm | 10.8 / 18.4 / 31.2 dB | 9.5 / 17.5 / 33.5 dB, measured (read from Sysak 2006, Fig. 3) |
+| Same, 1545 nm | 8.9 / 15.4 / 26.6 dB | 8 / 14 / 25 dB |
+| Same, 1560 nm | 7.0 / 12.3 / 21.8 dB | 6 / 11 / 21 dB |
+| Same, chirp at 1560 nm and -0.5 / -1 / -1.5 / -2.5 / -4 V | 1.7 / 1.3 / 1.1 / 0.8 / 0.6 | 2.0 / 1.4 / 0.8 / 0.65 / 0.5, measured with a large signal |
+| Same, bandwidth, 3 µm junction, 50 Ω, 0.05 pF pad (assumed) | 3.9 GHz at -3 V | 4 GHz, measured |
+| 0.3 µm undoped guide, gap 1.45 µm, light 1.55 µm, 0 to 2 V | 176 cm⁻¹ | 140 cm⁻¹, Coldren Example 8.6 |
+| Morrison 2007, 350 nm guide, gap 1.395 µm, no voltage, 1420 / 1450 nm | 414 / 37 cm⁻¹ | 362 / 42 cm⁻¹, measured |
+| Same at -6 V, 1450 / 1500 / 1545 nm | 1472 / 577 / 241 cm⁻¹ | 599 / 160 / about 60 cm⁻¹, measured |
+
+The last row is a clear miss: the calculation is 2.5 to 4 times too high if the whole voltage falls across the 350 nm. Spreading it over 550 nm brings 1500 and 1545 nm close, but the paper does not say whether that is so.
+Band gap and tail width matter most, so a measured table is better than the calculation where one exists. Excitons, band filling, heating, saturation and reflections back into the laser are left out.
+
 ## References
+
+W. Franz, Z. Naturforsch. 13a, 484 (1958). L. V. Keldysh, Sov. Phys. JETP 7, 788 (1958). B. R. Bennett, R. A. Soref, IEEE J. Quantum Electron. 23, 2159 (1987).
+B. R. Bennett, R. A. Soref, J. A. del Alamo, IEEE J. Quantum Electron. 26, 113 (1990). S. Adachi, J. Appl. Phys. 53, 8775 (1982).
+I. Vurgaftman, J. R. Meyer, L. R. Ram-Mohan, J. Appl. Phys. 89, 5815 (2001). G. B. Morrison et al., Solid-State Electron. 51, 16 (2007).
+
 
 S. H. Oh et al., Opt. Express 27, 29241 (2019). P. Verrinder et al., 27th Int. Semiconductor Laser Conf., WA2.2 (2021), DOI 10.1109/ISLC51662.2021.9615662.
 J. S. Barton et al., IEEE J. Sel. Topics Quantum Electron. 9, 1113 (2003). M. N. Sysak et al., IEEE Photon. Technol. Lett. 18, 1630 (2006). J. Piprek et al., Proc. SPIE 5349 (2004).

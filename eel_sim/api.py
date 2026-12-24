@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from . import dbr, design, export, fabry_perot, farfield, fca, gain, grating, heat, materials, ridge
+from . import dbr, design, eam, export, fabry_perot, farfield, fca, gain, grating, heat, materials, ridge
 from .structure import Structure
 
 
@@ -231,6 +231,14 @@ def run_dbr(design_json, base_json="null", grid=0):
     """The DBR laser with this design as its gain section; arguments as in run_dfb, grid: see dbr.analyze."""
     try:
         return ok({"dbr": dbr.analyze(_structure(design_json), json.loads(base_json or "null"), int(grid))})
+    except Exception as e:
+        return fail(e)
+
+
+def run_eam(design_json, base_json="null"):
+    """The electroabsorption modulator behind the laser of this design; base_json as in run_dfb."""
+    try:
+        return ok({"eam": eam.analyze(_structure(design_json), json.loads(base_json or "null"))})
     except Exception as e:
         return fail(e)
 

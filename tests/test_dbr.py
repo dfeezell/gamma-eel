@@ -180,7 +180,7 @@ def test_sgdbr_template():
     r, w = o["results"], np.array(o["map"]["wavelength"])
     assert o["map"]["axes"] == "mirrors" and w.min() < 1532 and w.max() > 1560 and np.array(o["map"]["smsr_dB"]).min() > 25
     assert r["repeat_nm"] == pytest.approx(45, abs=1) and r["wavelength"] == pytest.approx(r["comb_nm"], abs=0.1)
-    assert design.to_file(d)["version"] == 8
+    assert design.to_file(d)["version"] == 9
     # measured thresholds of similar lasers: 35, 38 and 39 mA; the gain curve is fitted to 3 um wide amplifiers, the curve of 50 um wide lasers gives 10 mA
     assert r["active_model"]["threshold"]["I_th_mA"] == pytest.approx(37, abs=2)
     d["active_region"]["curve"] = {"key": "ingaasp_70A", "current": "J"}

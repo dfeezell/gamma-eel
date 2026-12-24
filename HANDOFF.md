@@ -113,7 +113,7 @@ The starter `Structure` holds one stack and a `cavity` dictionary. It would beco
    e. SGDBR: sampled-grating combs with different peak spacings, supermodes, and Vernier tuning maps versus the two mirror currents and the phase
       section. Needs index and loss versus carrier density or current in the passive sections, which is not in the ported code.
    Checks: coupled-mode closed forms first (uniform grating reflectance, DFB threshold), then published devices.
-6. **Modulator section.**
+6. **Modulator section.** [Done in `eam.py`: a-c with a Franz-Keldysh model for bulk layers or a measured table. Open: Stark model for wells, reflection back into the laser.]
    a. Electro-absorption modulator: absorption versus voltage from the user's measured or published curves first, then a quantum-confined Stark
       model. Extinction ratio, insertion loss, chirp, and the choice of length.
    b. Phase modulator and Mach-Zehnder modulator: index change versus voltage or current, V_π, extinction.

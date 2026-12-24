@@ -116,7 +116,15 @@ const { chromium } = require("playwright"); const fs = require("fs"), path = req
   { const dl = pg.waitForEvent("download"); await pg.click("#db-map-csv"); await (await dl).saveAs("/tmp/_eel.csv"); assert(fs.readFileSync("/tmp/_eel.csv", "utf8").includes("mirror at end 2")); }
   { const dl = pg.waitForEvent("download"); await pg.click("#db-csv"); await (await dl).saveAs("/tmp/_eel.csv"); const x = fs.readFileSync("/tmp/_eel.csv", "utf8"); assert(x.includes("rear_sample_um") && !/undefined|NaN/.test(x)); }
   await set("#db-nf", -0.00131); assert(Math.abs(Math.abs((await db()).r.wavelength - sg.r.wavelength) - 5.2) < 0.3); await box("#db-align"); assert(!(await pg.isDisabled("#db-np")));
-  const sf = await act("save"); await sf.saveAs("/tmp/_eel8.json"); assert.equal(JSON.parse(fs.readFileSync("/tmp/_eel8.json")).version, 8);
+  const sf = await act("save"); await sf.saveAs("/tmp/_eel8.json"); assert.equal(JSON.parse(fs.readFileSync("/tmp/_eel8.json")).version, 9);
+  // the modulator behind that laser: calculated, Mach-Zehnder, measured table, CSV
+  await act("tpl-inp_1550nm_sgdbr_ucsb"); await settle(); await tab("eam"); await settle(); await shot("8-eam"); const ea = () => pg.evaluate(() => ({ e: EA.error, r: EA.data && EA.data.results })); const e1 = await ea();
+  assert(!e1.e && e1.r.laser === "DBR" && e1.r.extinction_dB > 11 && e1.r.extinction_dB < 16 && Math.abs(e1.r.f3dB_GHz - 4) < 0.5, JSON.stringify(e1));
+  await pg.evaluate(() => document.querySelector("#plot-eam-a").scrollIntoView({ block: "end" })); await shot("8-eam-2"); await pg.evaluate(() => document.querySelector("#ea-out").scrollIntoView()); await shot("8-eam-table");
+  { const dl = pg.waitForEvent("download"); await pg.click("#ea-csv"); await (await dl).saveAs("/tmp/_eel.csv"); const x = fs.readFileSync("/tmp/_eel.csv", "utf8"); assert(x.includes("transmission_dB") && x.includes("index_change_carriers") && !/undefined|NaN/.test(x)); }
+  await pg.selectOption("#ea-type", "mz"); await settle(); await set("#ea-len", 1000); const e2 = await ea(); assert(!e2.e && e2.r.V_pi > 1.5 && e2.r.V_pi < 3.5 && await pg.isDisabled("#ea-model"), JSON.stringify(e2)); await pg.evaluate(() => document.querySelector("#ea-on").scrollIntoView({ block: "center" })); await shot("8-eam-mz");
+  await pg.selectOption("#ea-type", "ea"); await settle(); await pg.selectOption("#ea-model", "table"); await settle(); assert(/two or more points/.test((await ea()).e));
+  await pg.evaluate(() => { const b = document.querySelector("#ea-table"); b.value = "0, 5\n2, 60\n5, 150"; b.dispatchEvent(new Event("change")); }); await settle(); const e3 = await ea(); assert(!e3.e && Math.abs(e3.r.alpha_off - 90) < 0.1, JSON.stringify(e3)); await shot("8-eam-measured");
   await act("tpl-inp_1300nm_8qw_buried_att1991"); await settle(); await tab("ridge"); await shot("9-buried-drawn");
   assert((await pg.inputValue("#rg-kind")) === "buried" && !(await pg.isVisible("#rg-ins")) && await pg.isVisible("#rg-fill") && !(await pg.isVisible("#rg-low")));
   await pg.selectOption("#rg-show", "both"); await pg.click("#rg-run"); await pg.waitForTimeout(300); await pg.waitForFunction(() => !BUSY.n, null, { timeout: 120000 }); await pg.waitForTimeout(300);

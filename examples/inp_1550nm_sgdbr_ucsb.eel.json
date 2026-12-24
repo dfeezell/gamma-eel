@@ -1,10 +1,10 @@
 {
  "format": "gamma-eel",
- "version": 8,
+ "version": 9,
  "name": "1.55 µm InGaAsP/InP widely tunable SGDBR laser (UCSB)",
  "design_wavelength": 1550,
  "temperature": 20,
- "notes": "Sources\n[1] J. S. Barton, E. J. Skogen, M. L. Mašanović, S. P. DenBaars, L. A. Coldren, \"A widely tunable high-speed transmitter using an integrated SGDBR laser-semiconductor optical amplifier and Mach-Zehnder modulator\", IEEE J. Sel. Topics Quantum Electron. 9, 1113 (2003): mirrors and section lengths.\n[2] M. N. Sysak, J. W. Raring, J. S. Barton, M. Dummer, D. J. Blumenthal, L. A. Coldren, IEEE Photon. Technol. Lett. 18, 1630 (2006), DOI 10.1109/LPT.2006.878153: layers, losses, injection efficiency and results of the same group's SGDBR lasers.\n[3] J. Piprek et al., Proc. SPIE 5349 (2004), Table 2: coupling coefficient 250 cm⁻¹ for this kind of laser.\n[4] M. N. Sysak et al., manuscript on a monolithic wavelength converter in the 2007 reprint book of L. A. Coldren's group.\n[5] Proc. SPIE 6124, 612417 (2006).\nCopies of all are on coldren.ece.ucsb.edu.\n\nOpen the DBR tab to see the laser, then press \"Map the two mirrors\".\n\nFrom the papers\nFront mirror five 4 µm bursts every 68.5 µm, back mirror twelve 6 µm bursts every 61.5 µm, gain section 550 µm, phase section 75 µm, 3 µm wide ridge [1]. Seven 6.5 nm wells on top of a 1.41 µm waveguide, removed in the passive sections; injection efficiency 0.75, loss 10 cm⁻¹ in the gain section and 6 cm⁻¹ in the passive sections [2]. The lasers in [1] and [2] come from the same platform but are not the same devices.\n\nChoices made here, not in the papers\nGrooves of 51 nm give the coupling coefficient of [3]. The layers are those of the template \"7-well offset broad-area laser\", with the choices listed there, but not its gain curve. The absorber behind the back mirror and the amplifier in front of the laser are left out. The stack alone is solved, without the ridge. No gain spectrum is set, so the gain is the same at all wavelengths.\n\nPublished values to compare with\nTuning: laser lines between 1532 and 1560 nm in [2], and more than 40 nm for other lasers of this group. This tool: the two combs line up again after 45 nm, which is the widest possible tuning range.\nSide-mode suppression: above 30 dB in [2]. This tool: 27 to 47 dB on the map.\nThreshold: 38 mA in [2] with extra wells in the waveguide, 39 mA in [5], and 35 mA for a similar laser. This tool: 37 mA. The gain curve comes from amplifiers, not from these lasers, so this tests the calculation.\n\nGain curve\nIt describes 3 µm wide ridges and is fitted to two measurements on amplifiers of this platform. They become transparent at 12.4, 14.3 and 16.4 mA for 400, 500 and 600 µm length [1], which is 970 A/cm² on average. At 6 kA/cm² their gain grows by 1.92 dB per 100 µm, or 44 cm⁻¹ [4, Fig. 6, read from the plot]. A logarithm through both points gives the curve; the loss of 10 cm⁻¹ is added.\nThe curve measured on 50 µm wide lasers with these layers gives 10 mA instead, 3.5 times too low, and no reasonable change of the mirrors, the losses or the injection efficiency closes that gap. So a 3 µm ridge needs much more current for the same gain. Current that spreads or carriers that diffuse beside the ridge are likely reasons, but the papers do not separate them. Do not use this curve for wide lasers.",
+ "notes": "Sources\n[1] J. S. Barton, E. J. Skogen, M. L. Mašanović, S. P. DenBaars, L. A. Coldren, \"A widely tunable high-speed transmitter using an integrated SGDBR laser-semiconductor optical amplifier and Mach-Zehnder modulator\", IEEE J. Sel. Topics Quantum Electron. 9, 1113 (2003): mirrors and section lengths.\n[2] M. N. Sysak, J. W. Raring, J. S. Barton, M. Dummer, D. J. Blumenthal, L. A. Coldren, IEEE Photon. Technol. Lett. 18, 1630 (2006), DOI 10.1109/LPT.2006.878153: layers, losses, injection efficiency and results of the same group's SGDBR lasers.\n[3] J. Piprek et al., Proc. SPIE 5349 (2004), Table 2: coupling coefficient 250 cm⁻¹ for this kind of laser.\n[4] M. N. Sysak et al., manuscript on a monolithic wavelength converter in the 2007 reprint book of L. A. Coldren's group.\n[5] Proc. SPIE 6124, 612417 (2006).\nCopies of all are on coldren.ece.ucsb.edu.\n\nOpen the DBR tab to see the laser, then press \"Map the two mirrors\".\n\nFrom the papers\nFront mirror five 4 µm bursts every 68.5 µm, back mirror twelve 6 µm bursts every 61.5 µm, gain section 550 µm, phase section 75 µm, 3 µm wide ridge [1]. Seven 6.5 nm wells on top of a 1.41 µm waveguide, removed in the passive sections; injection efficiency 0.75, loss 10 cm⁻¹ in the gain section and 6 cm⁻¹ in the passive sections [2]. The lasers in [1] and [2] come from the same platform but are not the same devices.\n\nChoices made here, not in the papers\nGrooves of 51 nm give the coupling coefficient of [3]. The layers are those of the template \"7-well offset broad-area laser\", with the choices listed there, but not its gain curve. The absorber behind the back mirror and the amplifier in front of the laser are left out. The stack alone is solved, without the ridge. No gain spectrum is set, so the gain is the same at all wavelengths.\n\nPublished values to compare with\nTuning: laser lines between 1532 and 1560 nm in [2], and more than 40 nm for other lasers of this group. This tool: the two combs line up again after 45 nm, which is the widest possible tuning range.\nSide-mode suppression: above 30 dB in [2]. This tool: 27 to 47 dB on the map.\nThreshold: 38 mA in [2] with extra wells in the waveguide, 39 mA in [5], and 35 mA for a similar laser. This tool: 37 mA. The gain curve comes from amplifiers, not from these lasers, so this tests the calculation.\n\nGain curve\nIt describes 3 µm wide ridges and is fitted to two measurements on amplifiers of this platform. They become transparent at 12.4, 14.3 and 16.4 mA for 400, 500 and 600 µm length [1], which is 970 A/cm² on average. At 6 kA/cm² their gain grows by 1.92 dB per 100 µm, or 44 cm⁻¹ [4, Fig. 6, read from the plot]. A logarithm through both points gives the curve; the loss of 10 cm⁻¹ is added.\nThe curve measured on 50 µm wide lasers with these layers gives 10 mA instead, 3.5 times too low, and no reasonable change of the mirrors, the losses or the injection efficiency closes that gap. So a 3 µm ridge needs much more current for the same gain. Current that spreads or carriers that diffuse beside the ridge are likely reasons, but the papers do not separate them. Do not use this curve for wide lasers.\n\nModulator\nThe laser in [2] is followed by a 400 µm electroabsorption modulator made from the passive waveguide. Its extinction is calculated, not fitted: at −3 V 18.4, 15.4 and 12.3 dB at 1533, 1545 and 1560 nm, against about 17.5, 14 and 11 dB read from Fig. 3 in [2]. The measured bandwidth is 4 GHz; this tool gives 3.9 GHz with a 3 µm wide junction, 50 Ω and a pad of 0.05 pF, which are assumed. The amplifier between laser and modulator is left out, and the 50 µm guide between them is assumed.",
  "cross_sections": [
   {
    "name": "Cross-section 1",
@@ -227,6 +227,28 @@
    "tune_loss_cm": 5.0,
    "bias": 4.0,
    "sweep": -0.015
+  },
+  "eam": {
+   "enabled": true,
+   "length_um": 400,
+   "gap_um": 50,
+   "alpha_cm": 6,
+   "passive": null,
+   "guide": null,
+   "T_facet": 1,
+   "type": "ea",
+   "r41_pm_V": 0,
+   "model": "fk",
+   "table": null,
+   "urbach_meV": 6,
+   "Vbi": 0.8,
+   "V_on": 0,
+   "V_off": 3,
+   "V_max": 4.5,
+   "width_um": null,
+   "R_ohm": 50,
+   "C_pad_pF": 0.05,
+   "I_mA": null
   }
  },
  "active_region": {
