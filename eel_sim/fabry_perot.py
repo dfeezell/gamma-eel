@@ -85,6 +85,10 @@ def analyze(structure: Structure, dn_g_nm=1.0, max_modes=6):
     gamma = (follow(_indices(structure, flat, lam, -g)).loss_cm(lam)
              - follow(_indices(structure, flat, lam, g)).loss_cm(lam)) / (2 * g)
 
+    if not gamma > 1e-9:
+        raise ValueError(f"{pol}{k} has no light in the wells, so it cannot lase. Another layer guides it; choose another mode or "
+                         "leave that layer out.")
+
     def group_index(freeze_active):
         ne = []
         for l in (lam - dn_g_nm, lam + dn_g_nm):

@@ -5,7 +5,7 @@ import pathlib
 import numpy as np
 import pytest
 
-from eel_sim import api, design, fabry_perot as fp, slab
+from eel_sim import api, design, fabry_perot as fp, gain, slab
 from eel_sim.structure import Structure
 
 EX = pathlib.Path(__file__).resolve().parents[1] / "examples"
@@ -142,12 +142,12 @@ def test_1150_nm_lasers_with_thick_gaas_waveguides():
 
 @pytest.mark.parametrize("name, overlap, alpha_i, alpha_metal", [("a", 0.0095, 26.5, 7.3), ("b", 0.0101, 20.5, 1.4)])
 def test_450_nm_waveguides_against_muziol(name, overlap, alpha_i, alpha_metal):
-    """Muziol et al., Acta Phys. Pol. A 122, 1031 (2012), Table: the authors' own confinement, internal loss and metal loss. The index
-    models differ, so the confinement is held to 20% and the metal loss to 3 cm^-1."""
+    """Muziol et al., Acta Phys. Pol. A 122, 1031 (2012), Table: the authors' own confinement, internal loss and metal loss. InGaN
+    indices by the paper's procedure from this tool's GaN index."""
     r = solve(_example(f"gan_450nm_1qw_{name}_unipress2012"))
-    assert r["overlap_active"] == pytest.approx(overlap, rel=0.2)
-    assert r["alpha_i"] == pytest.approx(alpha_i, rel=0.1)
-    assert r["layers"][0]["alpha_cm"] == pytest.approx(alpha_metal, abs=3)
+    assert r["overlap_active"] == pytest.approx(overlap, rel=0.08)
+    assert r["alpha_i"] == pytest.approx(alpha_i, rel=0.08)
+    assert r["layers"][0]["alpha_cm"] == pytest.approx(alpha_metal, abs=1.2)
 
 
 def test_1310_nm_superlattice_laser():
@@ -156,6 +156,32 @@ def test_1310_nm_superlattice_laser():
     assert r["n_wells"] == 23
     assert r["active_model"]["threshold"]["J_th_terminal"] == pytest.approx(1400, rel=0.1)
     assert r["eta_d"] == pytest.approx(0.37, rel=0.08)
+
+
+def test_m_plane_gan_laser_against_its_length_study():
+    """Farrell et al., Appl. Phys. Lett. 99, 171115 (2011): threshold current density at the contact and inverse differential efficiency
+    read from Fig. 2(a). The gain curve is theirs; with their confinement (0.087) it must return their thresholds, and with the
+    confinement calculated here it stays within 20%."""
+    d = _example("gan_412nm_3qw_mplane_ucsb2011")
+    assert solve(d)["overlap_active"] == pytest.approx(0.087, rel=0.16)
+    curve = gain.curve({"key": "ingan_80A_farrell"})
+    for length, j_kA, eta_d_inv in ((150, 10.5, None), (300, 5.9, None), (600, 3.75, 2.1), (900, 2.95, 2.3), (1200, 2.65, 2.5),
+                                    (1500, 2.4, 2.75), (1800, 2.25, 3.15)):
+        d["cavity"]["length_um"] = length
+        r = solve(d)
+        assert r["active_model"]["threshold"]["J_th_terminal"] / 1e3 == pytest.approx(j_kA, rel=0.2)
+        assert eta_d_inv is None or 1 / r["eta_d"] == pytest.approx(eta_d_inv, rel=0.04)
+        t = gain.threshold(r["modal_gain_th"] / 0.087, 3, 8.0, curve, eta_i=0.66)
+        assert t["J_th_terminal"] / 1e3 == pytest.approx(j_kA, rel=0.05)
+
+
+def test_thick_cladding_keeps_the_mode_and_its_overlap():
+    """Behind a cladding many decay lengths thick, more cladding changes nothing: neither the search nor the field may lose the mode."""
+    n = [1.0, 2.515, 2.56, 2.776, 2.56, 2.515, 2.515]
+    thin, thick = (slab.modes(n, [1000, 50, 24, 50, t], 412)[0] for t in (1500, 12000))
+    assert thick.n_eff == pytest.approx(thin.n_eff, abs=1e-9)
+    assert thick.overlap[3] == pytest.approx(thin.overlap[3], rel=1e-6)
+    assert slab.modes(n, [1000, 50, 24, 50, 12000], 412, guess=thin.n_eff + 5e-3)[0].n_eff == pytest.approx(thin.n_eff, abs=1e-9)
 
 
 def test_browser_calls():

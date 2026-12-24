@@ -44,11 +44,18 @@ def _q(n, ne, k0):
     return (q if q.imag >= 0 else -q), False
 
 
-def _step(u, v, n, d, ne, k0, w):
-    """Carry (u, v = w u') through thickness d (nm; negative = upward) of a layer."""
+def _step(u, v, n, d, ne, k0, w, scaled=False):
+    """Carry (u, v = w u') through thickness d (nm; negative = upward) of a layer. scaled: leave out the growing
+    exponential of an evanescent layer. That moves no root of the mismatch, and without it the mismatch behind a thick
+    cladding varies so fast with n_eff that Newton's method finds the root only from very close by."""
     q = k0 * np.sqrt(n * n - ne * ne + 0j)
-    c = np.cos(q * d)
-    s = np.sin(q * d) / q if abs(q * d) > 1e-9 else d
+    if scaled and abs(q.imag) > abs(q.real) and abs(q.imag * d) > 1:
+        t = abs(d) * (q if q.imag > 0 else -q)
+        e = np.exp(2j * t)
+        c, s = 0.5 * (1 + e), np.sign(d) * abs(d) * 0.5 * (e - 1) / (1j * t)
+    else:
+        c = np.cos(q * d)
+        s = np.sin(q * d) / q if abs(q * d) > 1e-9 else d
     return u * c + v / w * s, -w * q * q * s * u + c * v
 
 
@@ -56,23 +63,23 @@ def _w(n, pol):
     return 1.0 + 0j if pol == "TE" else 1.0 / (n * n)
 
 
-def _sides(ne, n, d, k0, pol, m):
+def _sides(ne, n, d, k0, pol, m, scaled=False):
     """(u, v) at the middle of layer m, from the top and from the bottom outer medium. n includes both outer media."""
     qt, _ = _q(n[0], ne, k0)
     a = (1.0 + 0j, -1j * qt * _w(n[0], pol))               # exp(-i q z) above the stack (outgoing upward)
     for j in range(1, m):
-        a = _step(*a, n[j], d[j - 1], ne, k0, _w(n[j], pol))
-    a = _step(*a, n[m], d[m - 1] / 2, ne, k0, _w(n[m], pol))
+        a = _step(*a, n[j], d[j - 1], ne, k0, _w(n[j], pol), scaled)
+    a = _step(*a, n[m], d[m - 1] / 2, ne, k0, _w(n[m], pol), scaled)
     qb, _ = _q(n[-1], ne, k0)
     b = (1.0 + 0j, 1j * qb * _w(n[-1], pol))
     for j in range(len(d), m, -1):
-        b = _step(*b, n[j], -d[j - 1], ne, k0, _w(n[j], pol))
-    b = _step(*b, n[m], -d[m - 1] / 2, ne, k0, _w(n[m], pol))
+        b = _step(*b, n[j], -d[j - 1], ne, k0, _w(n[j], pol), scaled)
+    b = _step(*b, n[m], -d[m - 1] / 2, ne, k0, _w(n[m], pol), scaled)
     return a, b
 
 
 def _mismatch(ne, n, d, k0, pol, m):
-    a, b = _sides(ne, n, d, k0, pol, m)
+    a, b = _sides(ne, n, d, k0, pol, m, scaled=True)
     sa = np.sqrt(abs(a[0]) ** 2 + abs(a[1] / k0) ** 2)
     sb = np.sqrt(abs(b[0]) ** 2 + abs(b[1] / k0) ** 2)
     return a[0] * b[1] - a[1] * b[0], sa * sb
@@ -198,13 +205,15 @@ def _profile(ne, n, dk, d_all, k0, pol, m, points):
     Z, U, N = [zt], [np.exp(-1j * qt * zt)], [np.full(200, n[0])]
     for j in range(1, L + 1):
         q = k0 * np.sqrt(n[j] ** 2 - ne ** 2 + 0j)
-        u, v = tops[j]
-        up = v / _w(n[j], pol)
+        # start from the face farther from the matching plane: the field grows from there, so rounding errors do not
+        u, v = tops[j] if j <= m else tops[j + 1]
+        up = v / _w(n[j], pol) * (1 if j <= m else -1)
         A, B = 0.5 * (u + up / (1j * q)), 0.5 * (u - up / (1j * q))
         I[j] = w_int[j] * _seg(A, B, q, dk[j - 1])
         zz = np.linspace(0, dk[j - 1], max(int(points * dk[j - 1] / z0[-1]), 6))
         Z.append(z0[j - 1] + zz)
-        U.append(A * np.exp(1j * q * zz) + B * np.exp(-1j * q * zz))
+        zf = zz if j <= m else dk[j - 1] - zz
+        U.append(A * np.exp(1j * q * zf) + B * np.exp(-1j * q * zf))
         N.append(np.full(len(zz), n[j]))
     zb = np.linspace(0, tail, 200)
     Z.append(z0[-1] + zb), U.append(tops[L + 1][0] * np.exp(1j * qb * zb)), N.append(np.full(200, n[-1]))

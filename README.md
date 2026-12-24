@@ -101,16 +101,34 @@ GaAs template, 1150 nm, thick GaAs waveguide, against Erbert et al. (2005). The 
 | Threshold current density, 1 mm (fitted laser) | 334 A/cm² | 310 A/cm², measured |
 | Threshold current density, 4 mm, coated | 152 A/cm² | 200 A/cm², measured |
 
-GaN templates, 450 nm, against Muzioł et al. (2012), who calculated these numbers with other index models. Layer absorption is the paper's:
+GaN template, 412 nm, m-plane, three wells, against Farrell et al. (2011), 15 µm ridges. The gain curve, loss and efficiency come from the
+same lasers, so only the confinement is an independent test:
+
+| Cavity length (µm) | Threshold, this tool (kA/cm²) | Same, with the paper's confinement | Measured (kA/cm²) |
+|---|---|---|---|
+| 150 | 8.7 | 10.9 | 10.5 |
+| 300 | 4.9 | 6.0 | 5.9 |
+| 600 | 3.1 | 3.7 | 3.75 |
+| 900 | 2.6 | 3.0 | 2.95 |
+| 1200 | 2.3 | 2.6 | 2.65 |
+| 1500 | 2.1 | 2.4 | 2.4 |
+| 1800 | 2.0 | 2.3 | 2.25 |
+
+The share of the field in the wells is 0.099 here (Γ = 0.109) and the paper's confinement factor is 0.087. This laser works close to the band gap of its wells, where
+InGaN index models differ widely: the ones tried give 0.06 to 0.13. The measured points are read from a plot.
+
+GaN templates, 450 nm, against Muzioł et al. (2012), who calculated these numbers. Layer absorption is the paper's, and the InGaN indices
+follow its procedure (GaN index shifted by the difference in band gap) from this tool's GaN index:
 
 | Quantity | Diode A, tool / paper | Diode B, tool / paper |
 |---|---|---|
-| Share of the field intensity in the well | 0.0108 / 0.0095 | 0.0118 / 0.0101 |
-| Internal loss | 27.0 / 26.5 cm⁻¹ | 22.2 / 20.5 cm⁻¹ |
-| Of which in the gold contact | 4.8 / 7.3 cm⁻¹ | 0.5 / 1.4 cm⁻¹ |
+| Share of the field intensity in the well | 0.0088 / 0.0095 | 0.0100 / 0.0101 |
+| Internal loss | 26.9 / 26.5 cm⁻¹ | 22.0 / 20.5 cm⁻¹ |
+| Of which in the gold contact | 6.2 / 7.3 cm⁻¹ | 1.1 / 1.4 cm⁻¹ |
 
-The paper gives no cavity length or facet reflectance, and its measured thresholds (about 28 and 17.5 kA/cm²) are far above what the
-library's c-plane gain curve gives (6.7 and 4.0 kA/cm²), so these templates test the waveguide only.
+With this tool's own InGaN model the shares are 0.0108 and 0.0118. The paper gives no cavity length or facet reflectance, and its measured
+thresholds (about 28 and 17.5 kA/cm²) are two to three times what the library's c-plane gain curve gives (14.3 and 6.7 kA/cm²), so these templates
+test the waveguide only.
 
 InP template, 1.31 µm superlattice, against Babichev et al. (2024): threshold 1.38 kA/cm² here and about 1.4 measured, external efficiency 0.35
 and 0.37, at 1 mm. The gain curve, loss and efficiency come from the same lasers, so this is a consistency check.
@@ -128,6 +146,8 @@ M. N. Sysak et al., IEEE Photon. Technol. Lett. 18, 1630 (2006); wavelength-conv
 A. Knauer et al., Semicond. Sci. Technol. 20, 621 (2005).
 
 G. Erbert et al., IEEE J. Sel. Topics Quantum Electron. 11, 1217 (2005); F. Bugge et al., IEEE Photon. Technol. Lett. 17, 1145 (2005).
+
+R. M. Farrell et al., Appl. Phys. Lett. 99, 171115 (2011).
 
 G. Muzioł et al., Acta Phys. Pol. A 122, 1031 (2012).
 

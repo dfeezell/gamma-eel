@@ -118,12 +118,23 @@ LIBRARY = {
         note="Measured on 100 µm broad-area lasers with 23 periods. The current density is per InGaAs layer. The material gain is the measured "
              "modal gain divided by this tool's confinement of 0.0235. The layers are coupled, so the curve holds only for this "
              "superlattice. No carrier-density fit, so no differential gain or modulation estimate."),
+    "ingan_80A_farrell": dict(
+        label="In0.10Ga0.90N 80 Å QW, m-plane (≈412 nm, GaN)", system="GaN", well_nm=8.0, wavelength_nm=412,
+        N=None, N2=None,
+        J=(200, 7033, 5400), J_kind="measured on ridge lasers (three-parameter)",
+        ref="R. M. Farrell, D. A. Haeger, P. S. Hsu, K. Fujito, D. F. Feezell, S. P. DenBaars, J. S. Speck, S. Nakamura, "
+            "Appl. Phys. Lett. 99, 171115 (2011)",
+        note="The paper's fit (600 A/cm², 21.1 kA/cm², 5400 cm⁻¹) is for the current reaching three wells together; it is divided by three "
+             "here. The material gain is the measured modal gain divided by the authors' confinement of 0.087. No carrier-density fit, so "
+             "no differential gain with carriers or modulation estimate."),
     "ingan_25A_farrell": dict(
-        label="In0.15Ga0.85N 25 Å QW, m-plane (≈400–450 nm)", system="GaN", well_nm=2.5, wavelength_nm=405,
+        label="m-plane InGaN as printed in Coldren Table 4.5 (use the 80 Å entry)", system="GaN", well_nm=2.5, wavelength_nm=405,
         N=None, N2=(8.0, 2400),
         J=(900, 31000, 5403), J_kind="measured on ridge lasers (three-parameter)",
         ref=REF_COLDREN + "; current fit from R. M. Farrell, D. F. Feezell et al., m-plane InGaN/GaN laser diodes",
-        note="Current fit measured on ridge lasers; carrier-density fit two-parameter only."),
+        note="Kept so that older files open. The book lists this fit as one 25 Å well, before the paper was published. The published lasers have "
+             "three 80 Å wells and the published fit is 600 A/cm² and 21.1 kA/cm² for all three, so this entry gives a threshold several times too "
+             "high. Use the 80 Å entry instead."),
     "ingan_25A_ryu": dict(
         label="In0.15Ga0.85N 25 Å QW, c-plane (≈445 nm)", system="GaN", well_nm=2.5, wavelength_nm=445,
         N=None, N2=(8.0, 2400),
