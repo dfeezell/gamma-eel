@@ -88,7 +88,7 @@ function ridgePlot() {
   const path = (p) => "M" + p.x.map((x, i) => `${(x * k).toFixed(5)},${(p.z[i] * k).toFixed(5)}`).join("L") + "Z";
   // with the mode shown, only outlines are drawn over it
   const shapes = o.polygons.map((p) => ({ type: "path", path: path(p), xref: "x", yref: "y", layer: both ? "above" : "below",
-    fillcolor: both ? "rgba(0,0,0,0)" : col(p), line: { width: p.active || (p.fill && !both) ? 0.4 : 0.8, color: both ? "rgba(20,30,45,0.55)" : p.fill ? col(p) : "rgba(20,30,45,0.6)" } }));
+    fillcolor: both ? "rgba(0,0,0,0)" : col(p), line: { width: p.fill ? 0.4 : p.kind === "layer" && Math.abs(p.z[0] - p.z[2]) < 0.015 * (o.z_top - o.z_bottom) ? 0 : 0.8, color: both ? "rgba(20,30,45,0.55)" : p.fill ? col(p) : "rgba(20,30,45,0.6)" } }));
   const traces = [];
   if (both) {
     const f = RG.data.field;
