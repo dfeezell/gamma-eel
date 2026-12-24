@@ -124,3 +124,10 @@ def test_ridge_is_saved_with_the_design():
     d["ridge"] = {"enabled": True, "width_um": 3, "angle_left_deg": 80}
     f = json.loads(json.dumps(design.to_file(d)))
     assert f["version"] == 3 and design.from_file(f)["ridge"] == d["ridge"]
+
+
+def test_weakly_held_lateral_mode_is_listed():
+    """The seven-well offset laser holds a second lateral mode from about 4.0 um (effective-index cutoff), first with little light in the ridge."""
+    d = design.from_file(json.loads((EX / "inp_1550nm_7qw_offset_ucsb2006.eel.json").read_text()))
+    orders = lambda w: [m["order"] for m in solve({**d, "ridge": {"width_um": w}})["modes"]]
+    assert orders(3) == [0] and orders(4.4) == [0, 1]

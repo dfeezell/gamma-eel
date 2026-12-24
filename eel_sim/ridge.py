@@ -175,6 +175,7 @@ class Ridge:
                          np.concatenate([[f["thickness_nm"] for f in self.films][::-1], left]), self.lam, pol, max_modes=8) if left.sum() > 1 else []
         below = [m.n_eff.real for m in out if m.n_eff.real < n_mode]
         n_out = max(below, default=min(semi[-1].real, n_mode - 0.1))
+        self.n_out = n_out                                         # light above this index is held by the ridge
         guess = slab.modes([n_out, n_mode, n_out], [0.5 * (self.w_top + self.floor_width)], self.lam, "TM" if pol == "TE" else "TE")
         n_ridge = guess[0].n_eff.real if guess else n_mode
         q = min([abs(n_ridge ** 2 - m.n_eff.real ** 2) ** 0.5 for m in out], default=1.0)
@@ -376,7 +377,9 @@ def analyze(s: Structure, count=None, refine=1.0, grid=(181, 161)):
         best = max([a["gamma"] for a in good], default=0)
         if best > 0.25 * share1:
             break
-    good = sorted([a for a in good if a["gamma"] > 0.35 * best and a["gamma"] > 1e-9], key=lambda a: -a["m"].n_eff.real)
+    # a mode just past its cutoff spreads far beyond the ridge, so it has little light in the pumped wells but is still held
+    held = lambda a: a["m"].n_eff.real > g.n_out + 1e-5 and a["loss_cm"] - float(a["cs"].absorbed(a["m"]).sum()) * k0 * 1e7 < 0.5
+    good = sorted([a for a in good if a["gamma"] > 1e-9 and (a["gamma"] > 0.35 * best or (a["gamma"] > 0.05 * best and held(a)))], key=lambda a: -a["m"].n_eff.real)
     if not good:
         raise ValueError(f"No {pol} mode of the ridge has its light in the wells.")
     seen, modes = set(), []
