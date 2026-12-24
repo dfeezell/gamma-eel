@@ -179,7 +179,7 @@ function designToBoxes() {
   const d = S.design;
   d.cavity = Object.assign({}, CAV_DEF, d.cavity || {}); d.temperature = d.temperature ?? 23;
   for (const [id, [k]] of Object.entries(CAV_NUM)) { const el = $("#" + id); el.value = d.cavity[k] ?? ""; el.dataset.good = el.value; }
-  $("#c-pol").value = d.cavity.polarization;
+  $("#c-pol").value = d.cavity.polarization; carrierBoxes();
   $("#design-lambda").value = d.design_wavelength; $("#design-temp").value = d.temperature;
   $("#design-name").textContent = d.name || "Untitled";
   $("#design-notes").value = d.notes || ""; notesView();
@@ -202,6 +202,26 @@ for (const [id, [k, rule]] of Object.entries(CAV_NUM)) $("#" + id).addEventListe
   else v = readNum(e.target, rule);
   if (v === S.design.cavity[k]) return;
   S.design.cavity[k] = v; changed();
+});
+// absorption by the carriers in the wells: cavity.carrier_loss, absent until it is first switched on
+const CL_NUM = { "cl-k": ["k_cm2", 1e-18, "Absorption coefficient k", "10⁻¹⁸ cm²"], "cl-ntr": ["N_tr", 1, "Transparency density Nₜᵣ", "10¹⁸ cm⁻³"], "cl-g0": ["g0N", 1, "Gain parameter g₀ₙ", "cm⁻¹"] };
+function carrierBoxes() {
+  const c = S.design.cavity.carrier_loss || {};
+  $("#c-cl").checked = !!c.on;
+  document.querySelectorAll(".cl-in").forEach((el) => (el.style.display = c.on ? "" : "none"));
+  for (const [id, [k, u]] of Object.entries(CL_NUM)) { const el = $("#" + id); el.value = c[k] == null ? "" : +(c[k] / u).toPrecision(6); el.dataset.good = el.value; }
+}
+$("#c-cl").addEventListener("change", (e) => {
+  S.design.cavity.carrier_loss = Object.assign({ k_cm2: null, N_tr: null, g0N: null }, S.design.cavity.carrier_loss, { on: e.target.checked });
+  carrierBoxes(); changed();
+});
+for (const [id, [k, u, label, unit]] of Object.entries(CL_NUM)) $("#" + id).addEventListener("change", (e) => {
+  let v = null;
+  if (e.target.value.trim() === "") e.target.dataset.good = "";                       // blank = the default
+  else v = readNum(e.target, { min: 0, minEx: true, max: 1e6, label, unit }) * u;
+  const c = S.design.cavity.carrier_loss;
+  if (c[k] === v) return;
+  c[k] = v; changed();
 });
 $("#c-pol").addEventListener("change", (e) => { S.design.cavity.polarization = e.target.value; S.design.cavity.mode = 0; changed(); });
 $("#c-mode").addEventListener("change", (e) => { S.design.cavity.mode = +e.target.value; changed(); });
@@ -900,7 +920,9 @@ const RES = [
   ["Absorption in the layers", "alpha_absorption", "cm⁻¹", "from each layer's α, k or doping; split by layer below", "layer data; doping models cited in the layer editor"],
   ["Leakage into the outer media", "alpha_leakage", "cm⁻¹", "imaginary part of n<sub>eff</sub> of the leaky mode", "this solver; checked against the outward energy flux"],
   ["Extra modal loss (entered)", "alpha_extra", "cm⁻¹", "for scattering, or a measured internal loss", "entered by the user"],
-  ["Internal loss α<sub>i</sub>", "alpha_i", "cm⁻¹", "sum of the three", ""],
+  ["Absorption by the carriers in the wells", "alpha_carriers", "cm⁻¹", "ΓkN at threshold; 0 when the option is off", "Piprek 1999, 2000"],
+  ["Carrier density used for it", "N_wells", "10¹⁸ cm⁻³", "from g = g<sub>0N</sub> ln(N/N<sub>tr</sub>) at g<sub>th</sub>", ""],
+  ["Internal loss α<sub>i</sub>", "alpha_i", "cm⁻¹", "sum of the losses above", ""],
   ["Mirror loss α<sub>m</sub>", "alpha_m", "cm⁻¹", "ln(1/(R<sub>1</sub>R<sub>2</sub>)) / (2L)", "Coldren Eq. 2.25"],
   ["Facet reflectance R<sub>1</sub>", "R1", "", "blank = ((n<sub>eff</sub> − 1)/(n<sub>eff</sub> + 1))²", "Fresnel, normal incidence"],
   ["Facet reflectance R<sub>2</sub>", "R2", "", "same", ""],

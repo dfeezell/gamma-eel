@@ -59,7 +59,8 @@ def _indices(structure, flat, lam, gain_cm=0.0):
 def analyze(structure: Structure, dn_g_nm=1.0, max_modes=6):
     """One transverse mode of the stack (cavity["mode"], 0 = fundamental): losses by layer, threshold gain,
     efficiency and, with a gain curve, current. cavity["alpha_extra_cm"] is a modal loss added by the user for what the
-    layers do not describe (scattering, absorption in the wells) or to enter a measured internal loss; default 0."""
+    layers do not describe (scattering) or to enter a measured internal loss; default 0. cavity["carrier_loss"] adds the absorption by the
+    carriers in the wells (gain.well_carriers); off by default."""
     c = structure.cavity or {}
     pol = str(c.get("polarization") or "TE").upper()
     lam = float(structure.design_wavelength)
@@ -134,14 +135,17 @@ def analyze(structure: Structure, dn_g_nm=1.0, max_modes=6):
     Lc, W = float(c.get("length_um") or 500.0), c.get("width_um")
     if not Lc > 0:
         raise ValueError("The cavity length must be above 0.")
-    res = cavity(total + extra, gamma, Lc, R1, R2, n_g, eta, lam)
+    w, held, N_wells = _gain.well_carriers(structure), 0.0, None
+    if w:
+        held, N_wells = _gain.carrier_loss(w, gamma, total + extra + math.log(1 / (R1 * R2)) / (2 * Lc * 1e-4))
+    res = cavity(total + extra + held, gamma, Lc, R1, R2, n_g, eta, lam)
     res.update(n_eff=m0.n_eff, leaky=m0.leaky, polarization=pol, mode_index=k, overlap_active=float(m0.overlap[1:-1][act].sum()),
                n_wells=int(act.sum()), well_nm=float(d[act].mean()), R1=R1, R2=R2, R_plane_wave=R0, length_um=Lc,
                width_um=float(W) if W not in (None, "") else None, wavelength=lam, mode=m0, n_g_frozen_wells=n_g_frozen,
-               alpha_absorption=absorbed, alpha_leakage=total - absorbed if m0.leaky else 0.0, alpha_extra=extra, layers=rows,
+               alpha_absorption=absorbed, alpha_leakage=total - absorbed if m0.leaky else 0.0, alpha_extra=extra, alpha_carriers=held, N_wells=N_wells, layers=rows,
                modes=[{"polarization": pol, "index": i, "n_eff": m.n_eff.real, "loss_cm": m.loss_cm(lam), "leaky": m.leaky,
                        "overlap_active": float(m.overlap[1:-1][act].sum())} for i, m in enumerate(found)])
-    res["warnings"] = _warnings(structure, flat, res)
+    res["warnings"] = _warnings(structure, flat, res) + (_gain.carrier_warnings(w, extra) if w else [])
     ar = structure.active_region or {}
     if ar.get("curve") and ar.get("enabled", True):
         try:

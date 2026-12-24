@@ -148,7 +148,7 @@ function ridgeResults() {
     kpi("Differential efficiency η<sub>d</sub>", r.eta_d == null ? "—" : fmt(100 * r.eta_d, 2), "%"),
     ...(t && t.I_th_mA ? [kpi("Threshold current I<sub>th</sub>", fmt(t.I_th_mA, 2), "mA")] : [])].join("");
   const pairs = [["Effective index n<sub>eff</sub>", "n_eff", 5], ["Group index n<sub>g</sub>", "n_g", 3], ["Confinement factor Γ", "gamma", 3], ["Absorption (cm⁻¹)", "alpha_absorption", 2],
-    ["Leakage (cm⁻¹)", "alpha_leakage", 2], ...(r.gamma_side ? [["Part of Γ from the wells beside the ridge", "gamma_side", 3]] : []), ...(r.index_change ? [["Index change of the wells under the ridge", "index_change", 3]] : []), ["Threshold gain g<sub>th</sub> (cm⁻¹)", "g_th", 2]];
+    ["Leakage (cm⁻¹)", "alpha_leakage", 2], ...(r.N_wells ? [["Absorption by the wells' carriers (cm⁻¹)", "alpha_carriers", 2]] : []), ...(r.gamma_side ? [["Part of Γ from the wells beside the ridge", "gamma_side", 3]] : []), ...(r.index_change ? [["Index change of the wells under the ridge", "index_change", 3]] : []), ["Threshold gain g<sub>th</sub> (cm⁻¹)", "g_th", 2]];
   const cur = t && t.I_side_mA ? `<p class="note">Of the ${fmt(t.I_th_mA, 2)} mA at threshold, ${fmt(t.I_side_mA, 2)} mA flows beside the ridge. J<sub>th</sub> = ${fmt(t.J_th_terminal / 1000, 2)} kA/cm² for the ridge's own area.</p>` : "";
   out.innerHTML = warnHTML(r.warnings) + size + cur
     + `<table class="t"><thead><tr><th>Quantity</th><th class="r">Cross-section (2D)</th><th class="r">Stack alone (1D)</th></tr></thead><tbody>${pairs.map(([l, q, d]) =>

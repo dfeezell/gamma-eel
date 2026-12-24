@@ -67,7 +67,11 @@
   <label title="Blank: the plane-wave value ((n − 1)/(n + 1))² at the mode's effective index">Facets <span>R<sub>1</sub></span> <input type="number" id="c-r1" step="0.01"></label>
   <label title="Blank: the plane-wave value ((n − 1)/(n + 1))² at the mode's effective index"><span>R<sub>2</sub></span> <input type="number" id="c-r2" step="0.01"></label>
   <label title="Fraction of the terminal current that reaches the wells (Coldren Ch. 2)"><span>Injection efficiency η<sub>i</sub></span> <input type="number" id="c-eta" step="0.01"></label>
-  <label title="A modal loss added to what the layers give: scattering, absorption in the wells, or a measured internal loss. 0 by default.">Extra modal loss <input type="number" id="c-extra" step="any"> cm⁻¹</label>
+  <label title="A modal loss added to what the layers give: scattering, or a measured internal loss. 0 by default.">Extra modal loss <input type="number" id="c-extra" step="any"> cm⁻¹</label>
+  <label title="Loss Γ k N from the carriers in the wells at threshold (mostly intervalence band absorption). If the extra modal loss is a measured internal loss, lower it when you switch this on."><input type="checkbox" id="c-cl"> Carrier absorption in the wells</label>
+  <label class="cl-in" title="Absorption per carrier density. Blank: 82 × 10⁻¹⁸ cm² (Piprek et al. 2000), for InP lasers near 1550 nm only. Published values range from 35 to 150.">k <input type="number" id="cl-k" step="any" placeholder="82"> × 10⁻¹⁸ cm²</label>
+  <label class="cl-in" title="Carrier density at transparency, for the density at threshold. Blank: the gain curve's own density fit or, for InP near 1550 nm, 1.25 (Piprek et al. 2000)"><span>N<sub>tr</sub></span> <input type="number" id="cl-ntr" step="any"> × 10¹⁸ cm⁻³</label>
+  <label class="cl-in" title="Gain parameter of g = g₀ ln(N/Nₜᵣ). Blank: the gain curve's own density fit or, for InP near 1550 nm, 2400 (Piprek et al. 2000)"><span>g<sub>0N</sub></span> <input type="number" id="cl-g0" step="any"> cm⁻¹</label>
   <label>Polarization <select id="c-pol"><option>TE</option><option>TM</option></select></label>
   <label>Mode <select id="c-mode"></select></label>
 </div>
@@ -263,9 +267,12 @@
 <span class="eq">Γg<sub>th</sub> = α<sub>i</sub> + α<sub>m</sub>,&nbsp; α<sub>m</sub> = ln(1/(R<sub>1</sub>R<sub>2</sub>))/(2L),&nbsp; η<sub>d</sub> = η<sub>i</sub>α<sub>m</sub>/(α<sub>i</sub> + α<sub>m</sub>)</span>
 <p>From [1, Eq. 2.25 and Ch. 2, 3 and 5]. J is the current density that reaches the wells, J = η<sub>i</sub>I/A, as in [1]. Gain curves are the logarithmic fits of [1, Tables 4.4 and 4.5]. The absorption that an index model gives for the wells is left out, because the gain curve already describes it.</p>
 <h2>How far to trust the threshold</h2>
-<p>The mode solver is accurate: a separate finite-element calculation gives the same index and loss for every template. The inputs set the error. Internal loss beyond doping, injection efficiency and the gain curve are entered, not predicted.</p>
+<p>The mode solver is accurate: a separate finite-element calculation gives the same index and loss for every template. The inputs set the error. Injection efficiency and the gain curve are entered, not predicted. So is internal loss beyond doping, unless carrier absorption in the wells is switched on.</p>
 <p>Where a gain curve from other lasers was used, InP and GaAs thresholds came within about 15% of measurement. Expect a larger error when each well must supply a high gain, as with few wells, wells beside the waveguide core or short lasers. For one or two wells, 5 cm⁻¹ more loss raised the threshold by 44 to 57% in three templates. No GaN threshold has been predicted from another laser's curve and confirmed.</p>
 <p>The temperature changes only the refractive indices that depend on it. The gain curve stays as entered, so the threshold does not follow the temperature.</p>
+<h2>Carrier absorption in the wells</h2>
+<p>This option is off in a new design. It adds the loss α = Γ k N of [5], where N is the carrier density in the wells at threshold and k an absorption coefficient that mostly describes intervalence band absorption. More gain needs more carriers, which absorb more, so the threshold is solved with this loss included.</p>
+<p>The coefficient is uncertain. The same authors fitted k = 150 × 10<sup>−18</sup> cm² to 1.55 µm lasers in [5] and 82 × 10<sup>−18</sup> in [6], and quote 35 × 10<sup>−18</sup> for more strongly strained wells. The default is 82, and it is offered only for InP lasers between 1450 and 1650 nm; enter k for any other laser. Carriers in the barriers and confinement layers are left out.</p>
 <h2>Limits to keep in mind</h2>
 <p>Facet reflectance defaults to the plane-wave value at n<sub>eff</sub>; the confined mode's own reflectance differs somewhat. The group index follows the index models, which are least reliable close to the band gap of the wells. Layers with a fixed index have no dispersion. The nitride models are for light polarized perpendicular to the c-axis.</p>
 <h2>Sources</h2>
@@ -273,6 +280,8 @@
 <p>[2] J.-F. Lee, D.-K. Sun, Z. J. Cendes, IEEE Trans. Microwave Theory Tech. 39, 1262 (1991); J. Jin, <i>The Finite Element Method in Electromagnetics</i>, 3rd ed., Wiley (2014).</p>
 <p>[3] W. C. Chew, W. H. Weedon, Microwave Opt. Technol. Lett. 7, 599 (1994).</p>
 <p>[4] L. Redaelli et al., IEEE J. Quantum Electron. (2015), DOI 10.1109/JQE.2015.2444662, arXiv:1603.02528; L. Redaelli, dissertation, TU Berlin (2013), Sec. 4.5.</p>
+<p>[5] J. Piprek, P. Abraham, J. E. Bowers, IEEE J. Sel. Topics Quantum Electron. 5, 643 (1999).</p>
+<p>[6] J. Piprek, P. Abraham, J. E. Bowers, IEEE J. Quantum Electron. 36, 366 (2000).</p>
 <p>Each index model, doping-absorption model and gain curve lists its own reference: see the Materials tab, the layer editor and the Gain &amp; Current tab. Each template lists its papers in Design Notes. The engine and interface are adapted from <a href="https://github.com/dfeezell/GAMMA-VCSEL" target="_blank" rel="noopener">GAMMA-VCSEL</a>.</p>
     </div></div>
   </section>

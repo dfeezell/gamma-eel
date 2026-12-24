@@ -438,6 +438,83 @@ def wells_comparison(jw, n_design, g_peak_design, gamma, S, n_list=(1, 2, 3, 4, 
             "rolloff": gamma_of_n is not None}
 
 
+PIPREK = {"k_cm2": 82e-18, "N": (1.25, 0.0, 2400.0),
+          "ref": "J. Piprek, P. Abraham, J. E. Bowers, IEEE J. Quantum Electron. 36, 366 (2000)"}
+
+
+def well_carriers(structure):
+    """Absorption by the carriers in the wells, or None when cavity["carrier_loss"] is absent or off. Piprek et al., IEEE J. Sel. Topics
+    Quantum Electron. 5, 643 (1999): alpha = Gamma k N, with N the density in the wells at threshold and k in cm^2.
+
+    cavity["carrier_loss"] = {"on", "k_cm2", "N_tr", "g0N"}. Blank k: 82e-18 cm^2, fitted by Piprek et al. (2000) to 1.55 um lasers with six
+    wells under 1% compressive strain. The density comes from N_tr and g0N (1e18 cm^-3, cm^-1) if entered, else from the gain
+    curve's own density fit, else from a fit to Fig. 8 of the same paper (20 C). Both defaults are only for InP lasers near 1.55 um."""
+    c = (structure.cavity or {}).get("carrier_loss") or {}
+    if not c.get("on"):
+        return None
+
+    def number(key, label):
+        v = c.get(key)
+        if v in (None, ""):
+            return None
+        v = float(v)
+        if not (math.isfinite(v) and v > 0):
+            raise ValueError(f"{label} must be above 0.")
+        return v
+    k, Ntr, g0 = number("k_cm2", "The absorption coefficient of the carriers"), number("N_tr", "N_tr"), number("g0N", "g_0N")
+    near = structure.substrate.material == "InP" and 1450 <= structure.design_wavelength <= 1650
+    if k is None and not near:
+        raise ValueError("Enter the absorption coefficient k of the carriers in the wells. The default is only for InP lasers near 1550 nm.")
+    ar = structure.active_region or {}
+    own = curve(ar["curve"])["N"] if ar.get("curve") and ar.get("enabled", True) else None
+    if (Ntr is None) != (g0 is None):
+        raise ValueError("Enter both N_tr and g_0N for the carriers in the wells, or neither.")
+    if Ntr:
+        N, src = (Ntr, 0.0, g0), "entered"
+    elif own:
+        N, src = own, "the gain curve's density fit"
+    elif near:
+        N, src = PIPREK["N"], PIPREK["ref"] + ", Fig. 8"
+    else:
+        raise ValueError("The gain curve has no carrier-density fit. Enter N_tr and g_0N for the carriers in the wells.")
+    S, _ = spectral_factor(ar.get("spectrum"), structure.design_wavelength, structure.temperature)
+    return {"k": k or PIPREK["k_cm2"], "N": N, "S": S, "source": src}
+
+
+def well_absorption(w, g):
+    """(absorption coefficient of the wells' carriers in cm^-1, their density in 1e18 cm^-3) at the material gain g."""
+    N = max(x_of_g(w["N"], g / w["S"]), 0.0)
+    return w["k"] * 1e18 * N, N
+
+
+def carrier_loss(w, gamma, base):
+    """Solve gamma [g - k N(g)] = base (cm^-1, all other losses and the mirrors). Returns (modal loss of the carriers, density).
+    More gain needs more carriers, which absorb more, so beyond some base there is no solution."""
+    Ntr, Ns, g0 = w["N"]
+    slope = w["k"] * 1e18 * (Ntr + Ns) / (g0 * w["S"])                       # k dN/dg at transparency
+    top = -g0 * w["S"] * math.log(slope) if slope < 1 else 0.0               # g - k N is largest here
+    net = lambda g: g - well_absorption(w, g)[0]
+    if gamma * net(top) < base:
+        raise ValueError("The wells do not reach threshold: the absorption by their carriers grows faster than their gain. "
+                         "Lower the losses or add wells.")
+    lo, hi = 0.0, top
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if gamma * net(mid) < base else (lo, mid)
+    a, N = well_absorption(w, hi)
+    return gamma * a, N
+
+
+def carrier_warnings(w, extra):
+    out = []
+    if extra > 0:
+        out.append(f"The extra modal loss of {extra:.3g} cm^-1 is added to the absorption by the carriers in the wells. If it came from a measured "
+                   "internal loss, it already contains that absorption: lower it.")
+    if w["source"].startswith("J. Piprek"):
+        out.append("The gain curve has no carrier-density fit, so the density in the wells follows Piprek et al. (2000), for 1% strained InGaAsP wells.")
+    return out
+
+
 def report(structure, res):
     """Current, efficiency and modulation from structure.active_region and a finished fabry_perot.analyze() result:
     {"enabled", "curve": {...}, "route": "J"|"N", "abc": [A, B, C], "bias_mA", "eps", "gamma0", "spectrum": {...}}.

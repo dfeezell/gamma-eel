@@ -519,7 +519,7 @@ def analyze(s: Structure, count=None, refine=1.0, grid=(181, 161), every=False):
         L = _num(c.get("length_um") or 500.0, "The cavity length", 0, strict=True)
         need = fabry_perot.cavity(float(c.get("alpha_extra_cm") or 0), 1.0, L, R1, R2, 1.0)["modal_gain_th"]
         for a in modes:
-            _to_threshold(g, a, e, pumped.ravel(), spread.ravel(), need)
+            _to_threshold(g, a, e, pumped.ravel(), spread.ravel(), need, _gain.well_carriers(g.s))
     out = lambda a: _result(g, a, modes, code, semi, film, e, pumped, idle, n1, grid, c, pol)
     want = int(c.get("lateral_mode") or 0)
     pick = next((a for a in modes if a["order"] == want), None)
@@ -532,8 +532,9 @@ def analyze(s: Structure, count=None, refine=1.0, grid=(181, 161), every=False):
     return out(pick)
 
 
-def _to_threshold(g, a, e, pumped, spread, need):
+def _to_threshold(g, a, e, pumped, spread, need, w=None):
     """Raise the gain of the wells, with the index change that carriers bring, until the mode's net gain is `need` (cm^-1).
+    w: absorption by the carriers in the wells (gain.well_carriers), taken off the gain of each well at its own density.
     Replaces a["m"] by the mode there, and adds g_th (None if the net gain never gets that high) and the curve."""
     from .fem2d import Follow
     cs, e = a["cs"], e.ravel()
@@ -542,8 +543,10 @@ def _to_threshold(g, a, e, pumped, spread, need):
     parts = [(f, x, np.flatnonzero(mask & (n0 == x))) for f, mask in ((1.0, pumped), (g.spread_gain, spread)) for x in np.unique(n0[mask])]
     fol = Follow(cs, a["m"], [p[2] for p in parts])
 
+    held = (lambda x: _gain.well_absorption(w, x)[0]) if w else (lambda x: 0.0)
+
     def change(gm, on=1.0):
-        dn = [-c * (g.R * (f * gm + on * g.alpha0) + 1j * f * gm) for f, _, _ in parts]
+        dn = [-c * (g.R * (f * gm + on * g.alpha0) + 1j * (f * gm - held(f * gm))) for f, _, _ in parts]
         return np.array([(x + v) ** 2 - x ** 2 for (_, x, _), v in zip(parts, dn)])
 
     def go(goal):
@@ -603,7 +606,12 @@ def _to_threshold(g, a, e, pumped, spread, need):
     diff = cs.absorbed(m) * k0 * 1e7 - base                              # minus the gain of each cell
     total = 2 * k0 * m.n_eff.imag * 1e7
     a.update(m=m, base=base, loss_cm=total - float(diff.sum()), g_th=gm if found else None, best=None if found else best[0])
-    if gm:
+    if w:                                                                # share of each part, from its gain less its absorption
+        G = [(f, float(-diff[at].sum()) / ((f * gm - held(f * gm)) or 1e-9)) for f, _, at in parts]
+        a["carriers"] = sum(q * held(f * gm) for f, q in G), _gain.well_absorption(w, gm)[1]
+        if gm:
+            a["gamma"], a["gamma_side"] = sum(f * q for f, q in G), sum(f * q for (f, q), p in zip(G, parts) if spread[p[2][0]])
+    elif gm:
         a["gamma"], a["gamma_side"] = float(-diff.sum() / gm), float(-diff[spread].sum() / gm)
 
 
@@ -641,15 +649,21 @@ def _result(g, a, modes, code, semi, film, e, pumped, idle, n1, grid, c, pol):
     R1, R2 = (R0 if c.get(x) in (None, "") else float(c[x]) for x in ("R1", "R2"))
     extra = float(c.get("alpha_extra_cm") or 0.0)
     L = _num(c.get("length_um") or 500.0, "The cavity length", 0, strict=True)
-    res = fabry_perot.cavity(total + extra, a["gamma"], L, R1, R2, n_g, float(c.get("eta_i") or 0.8), lam)
+    am = fabry_perot.cavity(0.0, 1.0, L, R1, R2, 1.0)["alpha_m"]
+    w = _gain.well_carriers(s)
+    for b in modes:
+        if w and "carriers" not in b:
+            b["carriers"] = _gain.carrier_loss(w, b["gamma"], b["loss_cm"] + extra + am)
+    held, N_wells = a.get("carriers") or (0.0, None)
+    res = fabry_perot.cavity(total + extra + held, a["gamma"], L, R1, R2, n_g, float(c.get("eta_i") or 0.8), lam)
     res.update(n_eff=m.n_eff.real, n_eff_imag=m.n_eff.imag, polarization=pol, lateral_mode=a["order"], length_um=L, R1=R1, R2=R2, R_plane_wave=R0,
-               width_um=g.pumped_width() / 1000, wavelength=lam, layers=rows, alpha_absorption=absorbed, alpha_leakage=total - absorbed, alpha_extra=extra,
+               width_um=g.pumped_width() / 1000, wavelength=lam, layers=rows, alpha_absorption=absorbed, alpha_leakage=total - absorbed, alpha_extra=extra, alpha_carriers=held, N_wells=N_wells,
                overlap_pumped=float(en[pumped.ravel()].sum()), overlap_idle=float(en[idle.ravel()].sum()), te_fraction=a["te"],
                slab_n_eff=n1.n_eff.real, unknowns=int(cs.ndof),
                modes=[{"order": b["order"], "n_eff": b["m"].n_eff.real, "loss_cm": b["loss_cm"], "gamma": b["gamma"],
                        "leakage_cm": b["loss_cm"] - float(lost(b).sum())} for b in modes])
     for b, src in zip(res["modes"], modes):
-        b["g_th"] = src["g_th"] if "curve" in src else (b["loss_cm"] + extra + res["alpha_m"]) / b["gamma"]
+        b["g_th"] = src["g_th"] if "curve" in src else (b["loss_cm"] + extra + (src.get("carriers") or (0.0,))[0] + res["alpha_m"]) / b["gamma"]
     if "curve" in a:
         res.update(gain_curve=[list(p) for p in a["curve"]], modal_gain_needed=a["need"], gamma_side=a.get("gamma_side", 0.0), alpha0=g.alpha0,
                    index_change=-lam * 1e-7 / (4 * np.pi) * g.R * ((a["g_th"] or 0) + g.alpha0))
@@ -659,7 +673,7 @@ def _result(g, a, modes, code, semi, film, e, pumped, idle, n1, grid, c, pol):
             for q in ("g_th", "eta_d", "slope_1_W_per_A", "slope_2_W_per_A", "tau_p_ps"):
                 res[q] = None
             res["no_threshold"] = True
-    res["warnings"] = g.notes + _warnings(g, res)
+    res["warnings"] = g.notes + _warnings(g, res) + (_gain.carrier_warnings(w, extra) if w else [])
     if (s.active_region or {}).get("curve") and res["g_th"] is not None and s.active_region.get("enabled", True):
         try:
             res["active_model"] = _gain.report(s, res)

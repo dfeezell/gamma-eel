@@ -40,6 +40,12 @@ const { chromium } = require("playwright"); const fs = require("fs"), path = req
   await act("new-blank"); await settle(); assert.equal((await R()).n_wells, 1); await shot("5-blank");
   await pg.setInputFiles("#file-input", f); await settle(); assert(Math.abs((await R()).g_th - before.g_th) < 1e-9);
   for (const c of ["structure", "index_profile", "field", "results", "gain"]) { const x = await act("csv-" + c); await x.saveAs("/tmp/_eel.csv"); const t = fs.readFileSync("/tmp/_eel.csv", "utf8"); assert(t.split("\n").length > 5 && !/undefined|NaN/.test(t), c); }
+  // absorption by the carriers in the wells: off by default, saved with the design, refused without inputs for GaN
+  await act("tpl-inp_1550nm_6qw_ucsb1999"); await settle(); assert((await R()).alpha_carriers === 0 && !(await pg.isVisible("#cl-k")));
+  await pg.click("#c-cl"); await set("#c-extra", 0); r = await R(); assert(r.alpha_carriers > 10 && r.alpha_carriers < 12 && Math.abs(r.alpha_i - r.alpha_carriers) < 0.01);
+  await set("#cl-k", 150); assert((await R()).alpha_carriers > 19); await tab("results"); await shot("7-carriers");
+  const cd = await act("save"); await cd.saveAs(f); assert.equal(JSON.parse(fs.readFileSync(f)).version, 4);
+  await set("#cl-k", ""); await pg.setInputFiles("#file-input", f); await settle(); assert((await R()).alpha_carriers > 19 && (await pg.inputValue("#cl-k")) === "150");
   await act("tpl-gan_405nm_kawaguchi2016"); await settle(); r = await R(); assert(r.leaky && r.warnings.length); await tab("results"); await shot("6-gan");
   // ridge: off by default, drawn on every edit, solved on request, saved with the design
   await act("tpl-inp_1550nm_6qw_ucsb1999"); await settle(); await tab("ridge"); await shot("9-ridge-off");

@@ -351,6 +351,7 @@ body.is-busy, body.is-busy * { cursor: progress !important; }
 .cavity-bar b { color: var(--ink); }
 .cavity-bar label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .cavity-bar input { width: 62px; }
+.cavity-bar input[type="checkbox"] { width: auto; }
 .tab > * { flex: none; }
 .tab > .plot, .tab > .notes-wrap { flex: 1; }
 .tab > .plot.short { flex: none; }

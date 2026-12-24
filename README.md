@@ -65,8 +65,8 @@ InP templates with ten centered wells and five offset wells, against Raring et a
 | Threshold current density, offset wells, 1400 µm | 1800 A/cm² | 1240 A/cm², from the paper's gain fit |
 
 The paper's indices are read from its Fig. 2 (±0.003) and are the templates' default. The confinement depends strongly on the index
-model, most of all for offset wells. Doping explains only a small part of the measured internal loss, and absorption by carriers in the
-wells is not modeled, so the internal loss of a new design has to be entered.
+model, most of all for offset wells. Doping explains only a small part of the measured internal loss. Absorption by carriers in the
+wells is a separate option, below.
 
 InP template with seven offset wells, against Sysak et al. (2006, 2007), 50 µm broad-area lasers. The material indices are this tool's and
 the gain curve is Raring's, so nothing is fitted to these lasers except their measured loss:
@@ -159,7 +159,8 @@ within 3 × 10⁻⁶ and the loss within 0.012 cm⁻¹ or better. Errors come fr
 **Indices.** At 1550 nm this tool gives 3.165 for InP and 3.364 for InGaAsP with a 1.25 µm gap; the JePPIX foundry manual lists 3.17 and 3.36 (its source may share
 data with this tool's model). The composition model for thin wells is the uncertain part. The only measured check found is Raring et al. (2004): the modal gain
 coefficients of centered and offset wells are 140 and 20 cm⁻¹, a ratio of 7.0. The confinement ratio is 8.9 with the paper's indices and 13.7 with this tool's
-(this assumes both sets of wells have the same material gain). For wells beside the waveguide core, take the confinement as uncertain by up to 40%.
+(this assumes both sets of wells have the same material gain). Later ridge lasers of nearly the
+same two designs gave 94.1 and 9.1 cm⁻¹, a ratio of 10.3. For wells beside the waveguide core, take the confinement as uncertain by up to 40%.
 
 **Raring's offset wells, 1802 against 1246 A/cm².** The confinement (0.0146 against the paper's 0.016) explains about half of the gap: with 0.016 it is
 1522 A/cm². The rest is the gain curve, which is the centered wells' (43 A/cm², 1140 cm⁻¹) and not the offset wells' (41 A/cm², 1250 cm⁻¹).
@@ -177,8 +178,28 @@ coefficients of centered and offset wells are 140 and 20 cm⁻¹, a ratio of 7.0
 | GaN 412 nm, 3 wells | −4 | +8 | +13 | +18 | +8 | +15 |
 | GaN 450 nm, 1 well | −5 | +9 | +44 | +14 | +20 | +105 |
 
-Not predicted at all: internal loss beyond doping, injection efficiency, the gain curve, and its change with temperature or wavelength. Changing the temperature
+Not predicted at all: internal loss beyond doping (unless carrier absorption in the wells is switched on), injection efficiency, the gain curve, and its change with temperature or wavelength. Changing the temperature
 changes only the indices that depend on it, so the threshold's temperature dependence is not modeled.
+
+## Absorption by the carriers in the wells (option, off by default)
+
+α = Γ k N, with N the carrier density in the wells at threshold (Piprek et al. 1999), solved together with the threshold gain. The default k = 82 × 10⁻¹⁸ cm² and the
+density fit N_tr = 1.25 × 10¹⁸ cm⁻³, g_0N = 2400 cm⁻¹ (read from their Fig. 8, 20 °C) are from Piprek et al. (2000) and apply only to InP lasers from 1450 to 1650 nm.
+
+Internal loss with no loss entered, only the layers' doping and this option:
+
+| Laser | Doping | Carriers | Total | Measured |
+|---|---|---|---|---|
+| Piprek 2000, 6 wells, 269 µm (k was fitted to these lasers) | 0 | 10.9 | 10.9 | 10 |
+| Sysak 2006, 7 offset wells, 500 µm | 2.4 | 7.7 | 10.1 | 10 |
+| Raring 2004, 10 centered wells, 1400 µm | 4.9 | 14.5 | 19.4 | 26 |
+| Raring 2004, 5 offset wells, 1400 µm | 0.9 | 2.1 | 3.0 | 23 |
+
+The 23 cm⁻¹ of the last laser is not explained. The same group later measured 20 cm⁻¹ (centered) and 3 cm⁻¹ (offset) on ridge lasers of nearly the same two designs
+(Raring et al., "Demonstration of high saturation power/high gain SOAs"), close to the totals here.
+
+k is uncertain: the 1999 paper fitted 150 × 10⁻¹⁸ cm² to the same kind of laser, which would give 17.2 cm⁻¹ for Sysak's. With the default k, the 1.3 µm template would get
+23.6 cm⁻¹ against 11.5 measured, so the default is not offered at 1.3 µm. Carriers in the barriers and confinement layers are left out.
 
 ## Cross-section (2D): ridge
 
